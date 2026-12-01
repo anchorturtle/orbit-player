@@ -72,21 +72,22 @@ h2{font-size:clamp(32px,4.6vw,56px);color:var(--paper);-webkit-text-stroke:2px #
 .burst{position:absolute;inset:-10%;background:repeating-conic-gradient(from 0deg,rgba(255,47,156,.55) 0 7deg,transparent 7deg 15deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);animation:spin 40s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-.pack{position:relative;width:min(300px,62vw);aspect-ratio:2/3.15;z-index:3;transform:rotate(-6deg);transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .4s;filter:drop-shadow(10px 12px 0 #000)}
+.pack{position:relative;width:min(300px,62vw);aspect-ratio:2/3;z-index:3;transform:rotate(-6deg);transition:transform .5s cubic-bezier(.2,1.4,.4,1),opacity .4s;filter:drop-shadow(10px 12px 0 #000)}
 .pack:hover{transform:rotate(-3deg) translateY(-6px)}
-.pack-body{position:absolute;inset:14% 0 6% 0;border:var(--line);border-top:none;border-bottom:none;overflow:hidden;background:linear-gradient(100deg,#c9c9d8,#fafaff 30%,#9b9bb5 55%,#f2f2ff 80%,#a6a6c0)}
-.pack-body img{position:absolute;inset:6% 8% 20%;width:84%;height:74%;object-fit:cover;border:3px solid #000;border-radius:10px}
-.pack-body::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);mix-blend-mode:screen;pointer-events:none}
-.pack-label{position:absolute;left:8%;right:8%;bottom:4%;display:grid;gap:0;background:var(--lip);border:3px solid #000;border-radius:10px;padding:6px 10px;color:#fff;text-align:left;box-shadow:3px 3px 0 #000}
+.pack-art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+/* pack-body unused: official wrapper is .pack-art */
+
+
+
 .pl-brand{font:400 22px/1 "Archivo Black",sans-serif;-webkit-text-stroke:1px #000;paint-order:stroke fill}
 .pl-set,.pl-n{font:700 13px/1.3 "Chakra Petch",sans-serif}
 .pl-n{color:var(--ice)}
-.pack-top,.pack-crimp{position:absolute;left:0;right:0;background:linear-gradient(100deg,#b8b8cc,#fff 35%,#a1a1bb 60%,#f4f4ff);border:var(--line)}
-.pack-top{top:0;height:15%;border-bottom:none;-webkit-mask:linear-gradient(#000,#000) 0 10px/100% 100% no-repeat,conic-gradient(from 135deg at 50% 0,#000 90deg,transparent 0) 0 0/16px 12px repeat-x;mask:linear-gradient(#000,#000) 0 10px/100% 100% no-repeat,conic-gradient(from 135deg at 50% 0,#000 90deg,transparent 0) 0 0/16px 12px repeat-x;transform-origin:0 100%;transition:transform .55s cubic-bezier(.3,1.3,.5,1),opacity .55s;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 9px),linear-gradient(100deg,#b8b8cc,#fff 35%,#a1a1bb 60%,#f4f4ff)}
-.pack-crimp.bottom{bottom:0;height:6%;border-top:none;background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 9px),linear-gradient(100deg,#b8b8cc,#fff 35%,#a1a1bb 60%,#f4f4ff)}
+.pack-top,.pack-crimp{position:absolute;left:0;right:0;background:transparent;border:0}
+.pack-top{top:0;height:18%;border:0;background:none;transform-origin:0 100%;transition:transform .55s cubic-bezier(.3,1.3,.5,1),opacity .55s;pointer-events:none}
+.pack-crimp{display:none}
 .tear-line{position:absolute;left:6%;right:6%;bottom:16%;height:0;border-top:3px dashed #000}
 .tear-progress{position:absolute;left:0;top:-5px;height:7px;width:0;background:var(--hot);border-radius:4px}
-.tear-tab{position:absolute;left:-14px;bottom:2%;width:62px;height:44px;border:3px solid #000;border-radius:8px 14px 14px 8px;background:var(--hot);color:#fff;font:700 13px "Chakra Petch",sans-serif;cursor:grab;touch-action:none;box-shadow:3px 3px 0 #000;text-shadow:1px 1px 0 #000}
+.tear-tab{pointer-events:auto;position:absolute;left:-14px;bottom:2%;width:62px;height:44px;border:3px solid #000;border-radius:8px 14px 14px 8px;background:var(--hot);color:#fff;font:700 13px "Chakra Petch",sans-serif;cursor:grab;touch-action:none;box-shadow:3px 3px 0 #000;text-shadow:1px 1px 0 #000}
 .tear-tab:active{cursor:grabbing}
 .pack.ripped .pack-top{transform:translate(40px,-140px) rotate(-28deg);opacity:0}
 .pack.ripped{transform:rotate(0) translateY(90px) scale(.82);opacity:.0;pointer-events:none}
