@@ -10,7 +10,7 @@ const GAMES = [
     genre: 'Action / Adventure',
     platform: 'Spawn',
     description: 'Swing, grind, dive, and unleash beast mode across Arcadya.',
-    cover: 'images/games/demoboy.svg',
+    cover: 'images/games/demoboy-box.webp',
     url: 'https://www.anchorturtle.com/demoboy/',
     cta: 'Open site',
     status: 'live'
