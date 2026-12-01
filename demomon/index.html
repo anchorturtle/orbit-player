@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261201pack2">
 </head>
 <body>
 
@@ -66,12 +66,9 @@
     <div class="fan" id="fan" aria-live="polite"></div>
     <div class="pack" id="pack3d">
       <img class="pack-art" src="assets/pack-isles1.webp" alt="Isles 1 Booster, the official DemoMon pack" width="1024" height="1536">
-      <div class="pack-top" id="packTop">
-        <div class="tear-line"><span class="tear-progress" id="tearProg"></span></div>
-        <button class="tear-tab" id="tearTab" type="button" aria-label="Drag to tear the pack open">tear</button>
-      </div>
+      <button class="tear-hit" id="tearTab" type="button" aria-label="Drag across the pack to rip it open"></button>
     </div>
-    <p class="pack-hint" id="packHint">Drag the tab across, or press <b>Rip the pack</b>.</p>
+    <p class="pack-hint" id="packHint">Drag across the top of the pack, or press <b>Rip the pack</b>.</p>
   </div>
 </section>
 
@@ -254,6 +251,6 @@
   </div>
 </dialog>
 
-<script src="app.js"></script>
+<script src="app.js?v=20261201pack2"></script>
 </body>
 </html>
