@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>DemoMon</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="anchorturtle">
+<meta property="og:title" content="DemoMon: a spin-off of DemoBoy">
+<meta property="og:description" content="300 demons broke out of Advance Biolabs. DemoBoy has one cannon and three pulls. In development.">
+<meta property="og:url" content="https://www.anchorturtle.com/demomon/">
+<meta property="og:image" content="https://www.anchorturtle.com/demomon/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DemoMon: a spin-off of DemoBoy">
+<meta name="twitter:image" content="https://www.anchorturtle.com/demomon/assets/og.jpg">
+<link rel="canonical" href="https://www.anchorturtle.com/demomon/">
+<meta name="description" content="DemoMon: 300 demons broke out of Advance Biolabs. DemoBoy has one cannon and three pulls. A spin-off of DemoBoy: The Madness Within.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="top-logo" href="#pack" aria-label="DemoMon home"><img src="assets/logo.webp" alt="DemoMon" width="140" height="52"></a>
+  <nav class="top-nav" aria-label="Sections">
+    <a href="#pack">Pack</a>
+    <a href="#starters">Starters</a>
+    <a href="#binder">Binder</a>
+    <a href="#capture">Capture</a>
+    <a href="#island">Island</a>
+    <a href="#demoboy">DemoBoy</a>
+  </nav>
+  <span class="top-count" title="Demons you have sealed on this site"><b id="caughtCount">0</b>/300</span>
+</header>
+
+<main>
+
+<!-- HERO: a sealed booster you rip open -->
+<section class="hero band" id="pack">
+  <div class="hero-copy">
+    <img class="hero-logo" src="assets/logo.webp" alt="DemoMon" width="1400" height="524">
+    <h1>300 demons got out of Advance Biolabs. You have one cannon.</h1>
+    <p class="lede">A turn-based demon-collecting game set on a pop-art island, and a spin-off of <i>DemoBoy: The Madness Within</i>. Rip the pack to meet the four that hatched on Wakeup Beach.</p>
+    <div class="hero-actions">
+      <button class="btn btn-hot" id="ripBtn" type="button">Rip the pack</button>
+      <a class="btn btn-ghost" href="#binder">See every demon</a>
+    </div>
+    <ul class="tally" aria-label="Game at a glance">
+      <li><b>300</b> demons</li>
+      <li><b>18</b> types</li>
+      <li><b>462</b> moves</li>
+      <li><b>8</b> trials</li>
+      <li><b>1</b> council</li>
+    </ul>
+  </div>
+
+  <div class="pack-stage" id="packStage">
+    <div class="burst" aria-hidden="true"></div>
+    <div class="fan" id="fan" aria-live="polite"></div>
+    <div class="pack" id="pack3d">
+      <div class="pack-top" id="packTop">
+        <div class="tear-line"><span class="tear-progress" id="tearProg"></span></div>
+        <button class="tear-tab" id="tearTab" type="button" aria-label="Drag to tear the pack open">tear</button>
+      </div>
+      <div class="pack-body">
+        <img src="assets/card-back.webp" alt="" width="667" height="1000">
+        <div class="pack-label">
+          <span class="pl-brand">DemoMon</span>
+          <span class="pl-set">Wakeup Beach set</span>
+          <span class="pl-n">4 demons inside</span>
+        </div>
+      </div>
+      <div class="pack-crimp bottom"></div>
+    </div>
+    <p class="pack-hint" id="packHint">Drag the tab across, or press <b>Rip the pack</b>.</p>
+  </div>
+</section>
+
+<!-- STARTERS: pick one, the opposite is your rival -->
+<section class="band starters" id="starters">
+  <div class="sec-head">
+    <h2>Pick one. The one across from it hates you.</h2>
+    <p>Four demons hatched on Wakeup Beach. They come in two opposite pairs. The one you vacuum up is your partner, its opposite becomes your rival and stalks you to Gate 1, and the other two scatter into the wild.</p>
+  </div>
+  <div class="pick-wrap">
+    <div class="pick-board" id="pickBoard" role="radiogroup" aria-label="Choose a starter"></div>
+    <article class="pick-result" id="pickResult" aria-live="polite"></article>
+  </div>
+</section>
+
+<!-- BINDER: every mon -->
+<section class="band binder" id="binder">
+  <div class="sec-head row">
+    <div>
+      <h2>The binder</h2>
+      <p>Every demon spotted on the island so far. Tap a card to pull it out of its sleeve. Seal one in the capture range below and it gets a stamp here.</p>
+    </div>
+    <div class="filters" role="group" aria-label="Filter the binder">
+      <button type="button" class="chip on" data-f="all">All <span id="nAll"></span></button>
+      <button type="button" class="chip" data-f="starter">Starters</button>
+      <button type="button" class="chip" data-f="wild">Wild</button>
+      <button type="button" class="chip" data-f="caught">Sealed</button>
+    </div>
+  </div>
+  <div class="sleeves" id="sleeves"></div>
+  <p class="binder-foot"><b id="seenN">16</b> logged, <b>284</b> still loose.</p>
+</section>
+
+<!-- CAPTURE: three pulls -->
+<section class="band capture" id="capture">
+  <div class="sec-head">
+    <h2>Three pulls. Don't let go early.</h2>
+    <p>The spectral cannon on DemoBoy's right forearm catches demons in three pulls: <b>Tether</b> hooks it, <b>Draw</b> spins it into the bell, <b>Seal</b> locks it in the canister. Hold to charge, and let go while the needle is in the pink.</p>
+  </div>
+  <div class="range">
+    <div class="range-stage" id="rangeStage">
+      <svg class="beam" id="beam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path id="beamPath" d="M8 92 Q 40 60 62 42" />
+      </svg>
+      <div class="wild" id="wild">
+        <img id="wildImg" src="assets/card-swoopimp.webp" alt="">
+      </div>
+      <div class="stamp" id="stamp" hidden>Sealed</div>
+      <div class="wild-name" id="wildName">A wild Swoopimp</div>
+    </div>
+    <div class="range-panel">
+      <ol class="pulls" id="pulls">
+        <li data-i="0"><span class="lamp"></span>Tether</li>
+        <li data-i="1"><span class="lamp"></span>Draw</li>
+        <li data-i="2"><span class="lamp"></span>Seal</li>
+      </ol>
+      <div class="gauge" aria-hidden="true">
+        <div class="zone" id="zone"></div>
+        <div class="needle" id="needle"></div>
+      </div>
+      <p class="range-msg" id="rangeMsg">Hold the button. Let go in the pink.</p>
+      <div class="range-actions">
+        <button class="btn btn-hot btn-hold" id="holdBtn" type="button">Hold to pull</button>
+        <button class="btn btn-ghost" id="nextBtn" type="button">New wild demon</button>
+      </div>
+      <p class="kbd">Keyboard: hold <kbd>Space</kbd> while the button has focus.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ISLAND: the route to Gate 1 -->
+<section class="band island" id="island">
+  <div class="sec-head">
+    <h2>From Wakeup Beach to Gate 1</h2>
+    <p>You wake up on the sand with a cannon you don't remember strapping on. The lab is up the hill. The demons are everywhere else.</p>
+  </div>
+  <div class="island-wrap">
+    <div class="map" id="map">
+      <svg viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.2" fill="#000" opacity=".28"/></pattern>
+          <pattern id="dotsW" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="2" fill="#9BFBFB" opacity=".35"/></pattern>
+        </defs>
+        <rect width="1000" height="600" fill="#2A0C6E"/>
+        <rect width="1000" height="600" fill="url(#dotsW)"/>
+        <path d="M120 470 C 60 380 110 250 230 200 C 330 120 470 70 600 95 C 760 120 900 210 905 330 C 915 450 820 540 660 548 C 520 560 380 560 260 545 C 190 538 150 510 120 470 Z" fill="#000" transform="translate(10 14)"/>
+        <path d="M120 470 C 60 380 110 250 230 200 C 330 120 470 70 600 95 C 760 120 900 210 905 330 C 915 450 820 540 660 548 C 520 560 380 560 260 545 C 190 538 150 510 120 470 Z" fill="#6A1FD1" stroke="#000" stroke-width="8"/>
+        <path d="M120 470 C 150 510 190 538 260 545 C 340 555 420 556 470 552 C 430 520 350 500 260 492 C 200 486 150 476 120 470 Z" fill="#F4EFA8" stroke="#000" stroke-width="6"/>
+        <path d="M300 300 C 360 240 470 230 520 280 C 560 330 520 400 440 410 C 360 420 260 370 300 300 Z" fill="#14A37F" stroke="#000" stroke-width="6" opacity=".9"/>
+        <path d="M300 300 C 360 240 470 230 520 280 C 560 330 520 400 440 410 C 360 420 260 370 300 300 Z" fill="url(#dots)"/>
+        <path d="M640 330 L 720 160 L 800 330 Z" fill="#2B0F44" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M690 225 L 720 160 L 752 225 C 735 240 705 240 690 225 Z" fill="#FF2F9C" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M720 160 C 700 120 740 100 720 60 M 726 150 C 760 120 740 90 770 70" stroke="#FF2F9C" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <rect x="520" y="150" width="120" height="60" fill="#fff" stroke="#000" stroke-width="6"/>
+        <rect x="520" y="150" width="120" height="14" fill="#3404CB"/>
+        <rect x="540" y="176" width="22" height="34" fill="#9BFBFB" stroke="#000" stroke-width="4"/>
+        <rect x="600" y="176" width="22" height="22" fill="#9BFBFB" stroke="#000" stroke-width="4"/>
+        <path d="M800 420 h70 v-70 a35 35 0 0 0 -70 0 Z" fill="#0D0618" stroke="#000" stroke-width="7"/>
+        <path d="M812 420 v-60 a23 23 0 0 1 46 0 v60" fill="#CB0464" stroke="#000" stroke-width="4"/>
+        <path id="route" d="M210 505 C 300 470 330 420 400 360 C 460 300 520 260 580 214 C 640 260 700 330 760 380 C 790 400 810 410 835 405" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="2 16" stroke-linecap="round"/>
+        <g fill="#fff" opacity=".9">
+          <path d="M60 120 l8 -18 l8 18 l-8 -6 Z"/><path d="M930 520 l8 -18 l8 18 l-8 -6 Z"/><path d="M940 120 l6 -14 l6 14 l-6 -4 Z"/>
+        </g>
+      </svg>
+      <div class="pins" id="pins"></div>
+    </div>
+    <ol class="stops" id="stops"></ol>
+  </div>
+  <div class="trials" aria-label="The eight trials and the council">
+    <span class="t on">Gate 1</span><span class="t">2</span><span class="t">3</span><span class="t">4</span><span class="t">5</span><span class="t">6</span><span class="t">7</span><span class="t">8</span><span class="t council">Council</span>
+  </div>
+</section>
+
+<!-- DEMOBOY -->
+<section class="band demoboy" id="demoboy">
+  <figure class="db-art">
+    <img src="assets/demoboy-beach.webp" alt="DemoBoy on Wakeup Beach, firing the spectral cannon" width="900" height="1350" loading="lazy">
+  </figure>
+  <div class="db-copy">
+    <h2>He came for one demon. He's leaving with all of them.</h2>
+    <p>DemoBoy crossed over from <i>The Madness Within</i>. Same kid, smaller island, bigger problem.</p>
+    <dl class="spec">
+      <div><dt>Mouth</dt><dd>None. He has never said a word, and he isn't starting now.</dd></div>
+      <div><dt>Eyes</dt><dd>White. They do all the talking.</dd></div>
+      <div><dt>Gear</dt><dd>One piece: the spectral cannon on his right forearm. No bag of tricks, no backup.</dd></div>
+      <div><dt>Wardrobe</dt><dd>Pink tee, blue shorts, white sneakers. Jet-black everything else.</dd></div>
+      <div><dt>Tail</dt><dd>Devil-tipped. Says what he won't.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section class="band gallery" id="gallery">
+  <div class="sec-head row">
+    <h2>From the island</h2>
+    <div class="gal-nav">
+      <button class="btn btn-ghost sm" type="button" id="galPrev" aria-label="Previous picture">&larr;</button>
+      <button class="btn btn-ghost sm" type="button" id="galNext" aria-label="Next picture">&rarr;</button>
+    </div>
+  </div>
+  <div class="gal" id="gal" tabindex="0" aria-label="Key art, scroll sideways">
+    <figure><img src="assets/poster-lab.webp" alt="The starters bursting out of Advance Biolabs" loading="lazy" width="1050" height="1400"><figcaption>Breakout at Advance Biolabs</figcaption></figure>
+    <figure><img src="assets/scene-brimkin.webp" alt="Brimkin on a melting armchair" loading="lazy" width="900" height="1350"><figcaption>Brimkin plays to the crowd</figcaption></figure>
+    <figure><img src="assets/scene-miregill.webp" alt="Miregill riding a wave" loading="lazy" width="900" height="1350"><figcaption>Miregill sings you under</figcaption></figure>
+    <figure><img src="assets/scene-thornling.webp" alt="Thornling rooted in the jungle" loading="lazy" width="900" height="1350"><figcaption>Thornling never walks</figcaption></figure>
+    <figure><img src="assets/scene-fritzel.webp" alt="Fritzel leaping out of a TV wall" loading="lazy" width="900" height="1350"><figcaption>Fritzel always moves first</figcaption></figure>
+    <figure><img src="assets/poster-selfie.webp" alt="A scientist takes a selfie as the demons escape" loading="lazy" width="1050" height="1400"><figcaption>Somebody got it on camera</figcaption></figure>
+    <figure class="wide"><img src="assets/scene-teethlet.webp" alt="Teethlet swallowing a scientist's arm" loading="lazy" width="1152" height="864"><figcaption>We told him not to sit on it</figcaption></figure>
+    <figure class="wide"><img src="assets/scene-unknown-cat.webp" alt="An unidentified cat-like demon in the jungle" loading="lazy" width="1600" height="896"><figcaption>Unconfirmed sighting, east jungle</figcaption></figure>
+    <figure><img src="assets/poster-breakout.webp" alt="DemoBoy in front of the lab with demons behind him" loading="lazy" width="1050" height="1400"><figcaption>Day one</figcaption></figure>
+  </div>
+</section>
+
+<section class="band outro">
+  <h2>The island is still loose.</h2>
+  <p>DemoMon is in development. The vertical slice runs from Wakeup Beach to Gate 1.</p>
+  <div class="hero-actions">
+    <a class="btn btn-hot" href="https://www.anchorturtle.com/demoboy/">Play DemoBoy now</a>
+    <a class="btn btn-ghost" href="#pack">Rip another pack</a>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot band">
+  <img src="assets/logo.webp" alt="DemoMon" width="120" height="45">
+  <p>DemoMon, a spin-off of DemoBoy: The Madness Within. An original game by anchorturtle. Always in test.</p>
+  <a href="https://www.anchorturtle.com/">anchorturtle.com</a>
+</footer>
+
+<dialog class="reveal" id="reveal" aria-labelledby="rvName">
+  <form method="dialog"><button class="x" aria-label="Close">&times;</button></form>
+  <div class="rv-art" id="rvArt"></div>
+  <div class="rv-copy">
+    <p class="rv-no" id="rvNo"></p>
+    <h3 id="rvName"></h3>
+    <p class="rv-tag" id="rvTag"></p>
+    <dl class="rv-facts" id="rvFacts"></dl>
+    <p class="rv-note" id="rvNote"></p>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
