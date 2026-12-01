@@ -11,7 +11,19 @@ const GAMES = [
     platform: 'Spawn',
     description: 'Swing, grind, dive, and unleash beast mode across Arcadya.',
     cover: 'images/games/demoboy.svg',
-    url: 'https://www.spawn.co/@anchorturtle/demoboy-the-madness-within',
+    url: 'https://www.anchorturtle.com/demoboy/',
+    cta: 'Open site',
+    status: 'live'
+  },
+  {
+    slug: 'demomon',
+    title: 'DemoMon',
+    genre: 'Monster RPG',
+    platform: 'Spin-off',
+    description: '300 demons got out of Advance Biolabs. You have one cannon.',
+    cover: 'images/games/demomon.webp',
+    url: 'https://www.anchorturtle.com/demomon/',
+    cta: 'Open site',
     status: 'live'
   },
   {
@@ -54,7 +66,7 @@ function renderGames() {
     const hasUrl = Boolean(game.url);
     const metaText = [game.genre, game.platform].filter(Boolean).join(' · ');
     const coverHtml = hasUrl
-      ? `<a class="game-card-cover-wrap" href="${escapeGameHtml(game.url)}" target="_blank" rel="noopener noreferrer" aria-label="Play ${escapeGameHtml(game.title)} on Spawn">
+      ? `<a class="game-card-cover-wrap" href="${escapeGameHtml(game.url)}" target="_blank" rel="noopener noreferrer" aria-label="${game.cta ? 'Open ' : 'Play '}${escapeGameHtml(game.title)}${game.cta ? '' : ' on Spawn'}">
            <img class="game-card-cover" src="${escapeGameHtml(game.cover)}" alt="${escapeGameHtml(game.title)}" loading="lazy">
          </a>`
       : `<div class="game-card-cover-wrap">
@@ -64,7 +76,7 @@ function renderGames() {
     const ctaHtml = hasUrl
       ? `<a class="game-play-btn" href="${escapeGameHtml(game.url)}" target="_blank" rel="noopener noreferrer">
            <span class="material-symbols-outlined">play_arrow</span>
-           <span>Play on Spawn</span>
+           <span>${escapeGameHtml(game.cta || 'Play on Spawn')}</span>
          </a>`
       : `<span class="game-coming-soon">Coming soon</span>`;
 
@@ -86,7 +98,7 @@ function renderGames() {
 
   const note = document.createElement('p');
   note.className = 'games-footer-note';
-  note.textContent = 'Opens in a new tab on Spawn.';
+  note.textContent = 'Opens in a new tab.';
   list.appendChild(note);
 }
 
