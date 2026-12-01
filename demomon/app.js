@@ -67,14 +67,14 @@ document.addEventListener('pointermove', e=>{
 document.addEventListener('pointerout', e=>{ const c=e.target.closest&&e.target.closest('.card'); if(c && !c.contains(e.relatedTarget) && !c.closest('.fan')) c.style.transform=''; });
 
 /* ---------- hero pack ---------- */
-const pack=$('#pack3d'), fan=$('#fan'), tab=$('#tearTab'), prog=$('#tearProg'), hint=$('#packHint');
+const pack=$('#pack3d'), fan=$('#fan'), tab=$('#tearTab'), hint=$('#packHint');
 const starters = MONS.filter(m=>m.starter);
 fan.innerHTML = starters.map(m=>cardHTML(m,{tag:false})).join('');
 const fanPos = [[-216,0,-14],[-74,-34,-5],[74,-34,5],[216,0,14]];
 let ripped=false;
 function rip(){
   if(ripped) return; ripped=true;
-  pack.classList.add('ripped'); prog.style.width='100%';
+  pack.classList.add('ripped');
   hint.textContent='Four hatched. Tap one, or rip again.';
   $('#ripBtn').textContent='Rip again';
   setTimeout(()=>{ fan.classList.add('open');
@@ -85,14 +85,14 @@ function rip(){
 function reseal(){
   ripped=false; fan.classList.remove('open');
   [...fan.children].forEach(c=>{c.style.transitionDelay='0ms'; c.style.transform='';});
-  pack.classList.remove('ripped'); prog.style.width='0'; tab.style.transform='';
-  hint.innerHTML='Drag the tab across, or press <b>Rip the pack</b>.'; $('#ripBtn').textContent='Rip the pack';
+  pack.classList.remove('ripped');
+  hint.innerHTML='Drag across the top of the pack, or press <b>Rip the pack</b>.'; $('#ripBtn').textContent='Rip the pack';
 }
 $('#ripBtn').addEventListener('click', ()=> ripped ? reseal() : rip());
 let drag=null;
 tab.addEventListener('pointerdown', e=>{ if(ripped) return; drag={x:e.clientX, w:pack.offsetWidth}; tab.setPointerCapture(e.pointerId); });
-tab.addEventListener('pointermove', e=>{ if(!drag) return; const d=Math.max(0,Math.min(drag.w,e.clientX-drag.x)); const p=d/drag.w; tab.style.transform=`translateX(${d}px)`; prog.style.width=(p*100)+'%'; if(p>.72){drag=null; rip();} });
-tab.addEventListener('pointerup', ()=>{ if(drag && !ripped){ tab.style.transform=''; prog.style.width='0'; } drag=null; });
+tab.addEventListener('pointermove', e=>{ if(!drag) return; const p=Math.max(0,Math.min(1,(e.clientX-drag.x)/drag.w)); if(p>.72){drag=null; rip();} });
+tab.addEventListener('pointerup', ()=>{ drag=null; });
 tab.addEventListener('click', ()=>{ if(!ripped && !drag) rip(); });
 fan.addEventListener('click', e=>{ const c=e.target.closest('.card'); if(c) choose(c.dataset.id, true); });
 
