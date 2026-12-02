@@ -1,3 +1,7 @@
 # Sfumato unlinked from the Orbit UI 2026-10-17 (source kept in /sfumato; direct URL /sfumato/ still serves). Restore old aliases by re-adding:
 # /sfumato.html  /sfumato/  301
 # /sfumato      /sfumato/  301
+
+# DemoMon field guide
+/demomon/guide  /demomon/guide/  301
+/demomon/guide.html  /demomon/guide/  301
