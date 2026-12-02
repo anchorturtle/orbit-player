@@ -1,9 +1,11 @@
 name: add-demomon-og
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'demomon/og-demomon.jpg.b64a'
+      - '.github/workflows/add-demomon-og.yml'
 jobs:
   decode:
     runs-on: ubuntu-latest
@@ -14,6 +16,8 @@ jobs:
       - name: Decode key art, commit, and remove helpers
         run: |
           set -euo pipefail
+          test -f demomon/og-demomon.jpg.b64a
+          test -f demomon/og-demomon.jpg.b64b
           cat demomon/og-demomon.jpg.b64a demomon/og-demomon.jpg.b64b | base64 -d > demomon/og-demomon.jpg
           echo "3e79e10a5d6178c45b91ab2edf21a298ae1711592f7a1cdb659ae86233eec7f4  demomon/og-demomon.jpg" | sha256sum -c -
           rm -f demomon/og-demomon.jpg.b64a demomon/og-demomon.jpg.b64b
