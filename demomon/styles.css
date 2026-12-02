@@ -303,3 +303,16 @@ kbd{background:#fff;color:#000;border-radius:4px;padding:0 6px;border-bottom:3px
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Guide page link in the shared header + footer */
+.top-nav a.nav-guide{
+  border:2px solid var(--hot);
+  background:transparent;
+  color:#fff;
+  padding:6px 12px;
+}
+.top-nav a.nav-guide:hover{background:var(--hot);color:#fff}
+.top-nav a.nav-guide.on{background:var(--hot);color:#fff;box-shadow:2px 2px 0 #000}
+.foot-links{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center}
+.foot-links a{font:700 15px "Chakra Petch",sans-serif;color:var(--ice);text-decoration:none}
+.foot-links a:hover{color:#fff;text-decoration:underline}
