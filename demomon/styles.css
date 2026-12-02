@@ -251,6 +251,9 @@ kbd{background:#fff;color:#000;border-radius:4px;padding:0 6px;border-bottom:3px
 .outro>*{max-width:1240px;margin-left:auto;margin-right:auto}
 .outro p{color:#fff;font-size:18px;margin:14px auto 24px}
 .outro .hero-actions{max-width:1240px}
+.outro .outro-other{margin:8px auto 0;font:600 15px/1.45 Archivo,sans-serif;color:var(--ice)}
+.outro .outro-other a{color:var(--ice);text-decoration:none}
+.outro .outro-other a:hover{color:#fff;text-decoration:underline}
 .foot{display:flex;flex-wrap:wrap;gap:18px;align-items:center;background:#000;border-top:4px solid var(--hot);padding-block:28px;font-size:15px;color:var(--muted)}
 .foot p{flex:1;min-width:240px;margin:0}
 
