@@ -2546,14 +2546,15 @@ function startLyricsSyncLoop() {
     } else {
       lyricsCurrentScroll = scrollEl.scrollTop;
     }
-    lyricsRafId = requestAnimationFrame(tick);
   };
-  lyricsRafId = requestAnimationFrame(tick);
+  if (lyricsRafId) window.orbitFrame.remove(lyricsRafId);
+  lyricsRafId = tick;
+  window.orbitFrame.add(tick);
 }
 
 function stopLyricsSyncLoop() {
   if (lyricsRafId) {
-    cancelAnimationFrame(lyricsRafId);
+    window.orbitFrame.remove(lyricsRafId);
     lyricsRafId = null;
   }
   clearTimeout(lyricsResumeTimer);

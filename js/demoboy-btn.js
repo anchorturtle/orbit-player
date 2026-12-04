@@ -41,13 +41,24 @@
     cv.className = 'demoboy-bolt';
     cv.setAttribute('aria-hidden', 'true');
     btn.appendChild(cv);
-    var it = { btn: btn, cv: cv, ctx: cv.getContext('2d'), w: 0, h: 0, dpr: 1, path: null, seg: null, t0: Math.random() * 1000 };
+    var it = { btn: btn, cv: cv, ctx: cv.getContext('2d'), w: 0, h: 0, dpr: 1, path: null, seg: null, t0: Math.random() * 1000,
+      bw: btn.offsetWidth, bh: btn.offsetHeight, onscreen: true };
     items.push(it);
+    // Cache the button box (no layout reads in the animation loop)
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () { it.bw = btn.offsetWidth; it.bh = btn.offsetHeight; }).observe(btn);
+    } else {
+      window.addEventListener('resize', function () { it.bw = btn.offsetWidth; it.bh = btn.offsetHeight; });
+    }
+    // Skip drawing while the button is hidden or off screen
+    if (window.IntersectionObserver) {
+      new IntersectionObserver(function (es) { it.onscreen = es[es.length - 1].isIntersecting; }).observe(btn);
+    }
     return it;
   }
 
   function size(it) {
-    var w = it.btn.offsetWidth, h = it.btn.offsetHeight;
+    var w = it.bw, h = it.bh;
     if (!w || !h) { it.w = 0; return false; }
     if (w === it.w && h === it.h) return true;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -116,12 +127,12 @@
     if (reduce) { items.forEach(function (it) { draw(it, 0, true); }); window.addEventListener('resize', function () { items.forEach(function (it) { it.w = 0; draw(it, 0, true); }); }); return; }
     var last = 0;
     function frame(now) {
-      requestAnimationFrame(frame);
       if (document.hidden || now - last < 48) return; // ~20 fps
       last = now;
-      for (var i = 0; i < items.length; i++) draw(items[i], now, false);
+      for (var i = 0; i < items.length; i++) if (items[i].onscreen) draw(items[i], now, false);
     }
-    requestAnimationFrame(frame);
+    if (window.orbitFrame) window.orbitFrame.add(frame); // shared site loop (utils.js)
+    else (function loop(n) { requestAnimationFrame(loop); if (n) frame(n); })();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
