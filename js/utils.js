@@ -3,6 +3,31 @@
    Shared helpers used across modules
    ============================================ */
 
+/* ── SHARED FRAME LOOP ──
+   One requestAnimationFrame for the whole site (3D sky, DemoBoy bolts, lyrics follow).
+   orbitFrame.add(fn) -> fn(now) every frame; orbitFrame.remove(fn).
+   Sleeps when nothing is subscribed or the tab is hidden. */
+window.orbitFrame = (function () {
+  const subs = [];
+  let id = 0;
+  function loop(now) {
+    id = 0;
+    if (document.hidden || !subs.length) return;
+    id = requestAnimationFrame(loop);
+    const list = subs.slice();
+    for (let i = 0; i < list.length; i++) {
+      try { list[i](now); } catch (e) { console.error(e); }
+    }
+  }
+  function wake() { if (!id && subs.length && !document.hidden) id = requestAnimationFrame(loop); }
+  document.addEventListener('visibilitychange', wake);
+  return {
+    add(fn) { if (subs.indexOf(fn) < 0) subs.push(fn); wake(); },
+    remove(fn) { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); },
+    has(fn) { return subs.indexOf(fn) >= 0; }
+  };
+})();
+
 function isMob() {
   return window.innerWidth < 768;
 }
