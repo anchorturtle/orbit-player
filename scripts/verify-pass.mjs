@@ -1,7 +1,11 @@
 import { chromium } from 'playwright-core';
+import { spawnSync } from 'child_process';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
+
+const docs = spawnSync(process.execPath, [path.resolve(import.meta.dirname, 'verify-docs.mjs')], { stdio: 'inherit' });
+if (docs.status !== 0) process.exit(docs.status ?? 1);
 
 const root = path.resolve(import.meta.dirname, '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg' };
