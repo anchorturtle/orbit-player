@@ -57,20 +57,37 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   }
   let perfAccum = 0, perfFrames = 0, perfWindow = 0;
+  // Display refresh estimate (60 / 90 / 120 / 144 Hz…). rAF is vsync-aligned, so the
+  // fastest frames in a window reveal the panel rate. The governor then aims for the
+  // panel (capped at 120) instead of a hard-coded 60.
+  let winMinDt = 1, targetHz = 60;
+  const HZ_STEPS = [60, 75, 90, 100, 120];
+  function noteRefresh(dt) { if (dt > 0.004 && dt < winMinDt) winMinDt = dt; }
+  function updateTargetHz() {
+    const est = 1 / winMinDt;
+    winMinDt = 1;
+    let hz = 60;
+    for (let i = 0; i < HZ_STEPS.length; i++) if (est >= HZ_STEPS[i] * 0.94) hz = HZ_STEPS[i];
+    // only move up after a clear reading; move down if the panel really is slower
+    targetHz = hz;
+  }
   let fpsAtFullScale = 0, floorStrikes = 0, governorOff = false;
   function governFps(dt) {
     if (governorOff) return;
     // ignore stalls (tab switches, decode hitches) so one spike doesn't downscale
     if (dt > 0.25) return;
     perfAccum += dt; perfFrames++; perfWindow += dt;
+    noteRefresh(dt);
     if (perfWindow < 0.8) return;
     const avgFps = perfFrames / perfAccum;
     perfAccum = 0; perfFrames = 0; perfWindow = 0;
-    if (avgFps < 55 && renderScale > SCALE_MIN) {
+    updateTargetHz();
+    const LOW = targetHz * (55 / 60), HIGH = targetHz * (58.5 / 60);
+    if (avgFps < LOW && renderScale > SCALE_MIN) {
       if (renderScale === SCALE_MAX) fpsAtFullScale = avgFps;
       renderScale = Math.max(SCALE_MIN, renderScale * 0.88);
       applyRenderScale();
-    } else if (avgFps < 55 && renderScale <= SCALE_MIN) {
+    } else if (avgFps < LOW && renderScale <= SCALE_MIN) {
       // bottomed out and STILL slow → we're not fill-rate bound (e.g. a
       // compositor-throttled webview or vsync cap). Blurring buys nothing,
       // so give the pixels back and stop governing.
@@ -79,7 +96,7 @@
         applyRenderScale();
         governorOff = true;
       }
-    } else if (avgFps > 58.5 && renderScale < SCALE_MAX) {
+    } else if (avgFps > HIGH && renderScale < SCALE_MAX) {
       // climb back slowly so we don't oscillate
       floorStrikes = 0;
       renderScale = Math.min(SCALE_MAX, renderScale * 1.05);
@@ -1568,7 +1585,10 @@
     } catch (e) { /* audio graph not ready yet */ }
   }
 
-  let _audioTexFrame = 0;
+  let _audioTexAcc = 0;
+  // Per-frame easing tuned at 60 fps → same motion at any refresh rate.
+  let _frameDt = 1 / 60, _f60 = 1;
+  function ease60(k) { return _f60 === 1 ? k : 1 - Math.pow(1 - k, _f60); }
   function sampleAudio() {
     if (!analyser) { tryHookAudio(); return; }
     try {
@@ -1581,12 +1601,13 @@
       for (let i = 0; i < freqData.length; i += 2) all += freqData[i];
       bass = bass / Math.max(1, bassBins - 1) / 255;
       all = all / Math.max(1, (freqData.length / 2)) / 255;
-      bassSm += (bass - bassSm) * 0.18;
-      levelSm += (all - levelSm) * 0.12;
+      bassSm += (bass - bassSm) * ease60(0.18);
+      levelSm += (all - levelSm) * ease60(0.12);
 
-      // GPU texture uploads at ~30Hz — aurora still reads smooth due to shader lerp
-      _audioTexFrame++;
-      if ((_audioTexFrame & 1) === 0) return;
+      // GPU texture uploads at ~30Hz (time based, so 120 Hz panels don't double it)
+      _audioTexAcc += _frameDt;
+      if (_audioTexAcc < 0.030) return;
+      _audioTexAcc = 0;
 
       analyser.getByteTimeDomainData(timeData);
 
@@ -1675,11 +1696,14 @@
   const _shootTail = new THREE.Vector3();
   const _projPlanet = new THREE.Vector3();
 
+  const planetBgElCached = document.getElementById('planet-bg');
+  let _lastTx = NaN, _lastTy = NaN;
   function frame() {
-    rafId = requestAnimationFrame(frame);
     const rawDt = clock.getDelta();
     const dt = Math.min(rawDt, 0.05);
     const t = clock.elapsedTime;
+    _frameDt = dt;
+    _f60 = Math.abs(dt * 60 - 1) < 0.02 ? 1 : dt * 60;
 
     governFps(rawDt);
     if (htmlEl.classList.contains('orbit-resizing')) return;
@@ -1690,9 +1714,10 @@
     watchTrack(dt);
 
     // smooth palette flow (planet melts from one song's world to the next)
-    palA.lerp(tgtA, 0.022);
-    palB.lerp(tgtB, 0.022);
-    palC.lerp(tgtC, 0.022);
+    const kPal = ease60(0.022);
+    palA.lerp(tgtA, kPal);
+    palB.lerp(tgtB, kPal);
+    palC.lerp(tgtC, kPal);
 
     // uniforms — every visible planet view (hero + in-flight clones)
     for (let vi = 0; vi < planetViews.length; vi++) {
@@ -1722,8 +1747,8 @@
       n.mesh.rotation.z += n.rs * dt;
       if (n.tint) {
         // the two nearest nebulae slowly absorb the song's palette
-        n.u.uC1.value.lerp(tgtA, 0.004);
-        n.u.uC2.value.lerp(tgtB, 0.004);
+        n.u.uC1.value.lerp(tgtA, ease60(0.004));
+        n.u.uC2.value.lerp(tgtB, ease60(0.004));
       }
     }
 
@@ -1744,9 +1769,10 @@
     const driftY = Math.cos(t * 0.023) * 0.34 + Math.sin(t * 0.017 + 1.0) * 0.22;
     const mx = mouse.has ? mouse.x * 0.5 : 0;
     const my = mouse.has ? -mouse.y * 0.3 : 0;
-    camera.position.x += ((driftX + mx) - camera.position.x) * 0.012;
-    camera.position.y += ((driftY + my) - camera.position.y) * 0.012;
-    camera.position.z += ((baseZ + Math.sin(t * 0.013) * 0.45) - camera.position.z) * 0.008;
+    const kCam = ease60(0.012);
+    camera.position.x += ((driftX + mx) - camera.position.x) * kCam;
+    camera.position.y += ((driftY + my) - camera.position.y) * kCam;
+    camera.position.z += ((baseZ + Math.sin(t * 0.013) * 0.45) - camera.position.z) * ease60(0.008);
     camera.lookAt(0, 0, 0);
 
     // ── drag / cancel: preview the recede-arc ──
@@ -1810,13 +1836,18 @@
 
     // ── keep DOM #focal-title glued to the planet's projected screen position ──
     // (stationary white title centered ON the planet while camera drifts on drag)
-    const planetBgEl = document.getElementById('planet-bg');
+    const planetBgEl = planetBgElCached;
     if (planetBgEl && planetBgEl.style.display !== 'none') {
       const follow = (arcAnim && arcAnim.in && arcAnim.in.group) ? arcAnim.in.group : currentView.group;
       _projPlanet.copy(follow.position).project(camera);
       const tx = (_projPlanet.x * 0.5 + 0.5) * window.innerWidth - window.innerWidth / 2;
       const ty = (-_projPlanet.y * 0.5 + 0.5) * window.innerHeight - window.innerHeight / 2;
-      planetBgEl.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
+      // only touch the DOM when the 0.1px-rounded position actually moves
+      const rx = Math.round(tx * 10), ry = Math.round(ty * 10);
+      if (rx !== _lastTx || ry !== _lastTy) {
+        _lastTx = rx; _lastTy = ry;
+        planetBgEl.style.transform = 'translate(' + (rx / 10).toFixed(1) + 'px,' + (ry / 10).toFixed(1) + 'px)';
+      }
     }
 
     // shooting stars
@@ -1867,14 +1898,11 @@
   }
 
   // Pause rendering when the tab is hidden (battery + perf)
+  // (shared loop in utils.js already sleeps while hidden)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    } else if (!rafId) {
-      clock.getDelta(); // swallow the gap
-      frame();
-    }
+    if (!document.hidden) clock.getDelta(); // swallow the gap
   });
 
-  frame();
+  if (window.orbitFrame) window.orbitFrame.add(frame);
+  else (function loop() { rafId = requestAnimationFrame(loop); frame(); })();
 })();
