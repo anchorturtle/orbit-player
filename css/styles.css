@@ -376,7 +376,7 @@ html.orbit-resizing .win {
 
 #video-win {
   min-width: 300px;
-  min-height: 260px;
+  min-height: 280px;
 }
 
 /* Toast */
@@ -2181,6 +2181,28 @@ html.orbit-resizing .win {
   flex: 1 1 auto;
   min-height: 0;
   gap: 6px;
+  container: orbitvid / inline-size;
+}
+
+/* Narrow video (phones, small windows): two-row deck. Row 1 = play + a full-width scrubber,
+   row 2 = the buttons. Without this the scrubber collapsed to ~48px and the total time
+   ran under the volume / CC buttons. */
+@container orbitvid (max-width: 540px) {
+  .orbit-video-controls-row {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 6px;
+    border-radius: 26px;
+  }
+  .orbit-video-controls-row .orbit-video-scrub-block {
+    flex: 1 1 calc(100% - 56px);
+    min-width: 0;
+  }
+  .orbit-video-stage { min-height: 96px; }
+}
+@container orbitvid (max-width: 340px) {
+  #video-win .orbit-video-vol #video-vol-slider,
+  #video-win .orbit-video-vol #video-vol-pct { display: none; }
 }
 
 .orbit-video-enlarge-meta {
@@ -3362,7 +3384,8 @@ a.mob-btn:visited {
 }
 /* ============ ASTOR ACADEMY PROMO (desktop only, overlay card) ============ */
 #astor-promo {
-  position: fixed; right: 24px; bottom: 96px; z-index: 100000;
+  /* Below the windows (z 300+) and dock: tools overlay the promo, never the other way round. */
+  position: fixed; right: 24px; bottom: 96px; z-index: 250;
   width: 300px; box-sizing: border-box;
   padding: 22px 22px 18px;
   background:

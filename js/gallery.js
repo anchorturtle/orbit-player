@@ -763,7 +763,9 @@ function layoutVideoWinDefault(win) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const w = Math.min(720, vw - 80);
-  const h = Math.min(540, vh - 120);
+  /* Short viewports (phone landscape) get less top/bottom margin so the stage + controls fit. */
+  const h = Math.min(540, vh - Math.max(40, Math.min(120, vh - 440)));
+  delete win.dataset.mobileRoom;
   win.style.width = w + 'px';
   win.style.height = h + 'px';
   win.style.left = ((vw - w) / 2) + 'px';
@@ -848,9 +850,15 @@ function isVideoPlayingNow() {
 
 /** Phone: native device player. Desktop uses Fullscreen API on the container. */
 function useNativeDeviceVideoPlayer() {
-  if (typeof isMob === 'function' && isMob()) return true;
   /* iPhone landscape can be ≥768px; still the phone native-player path. */
-  return typeof navigator !== 'undefined' && /iPhone|iPod/.test(navigator.userAgent);
+  if (typeof navigator !== 'undefined' && /iPhone|iPod/.test(navigator.userAgent)) return true;
+  if (typeof isMob === 'function' && isMob()) {
+    /* A narrow desktop window (e.g. a portrait monitor) is not a phone: the bare <video>
+       would go fullscreen with no controls. Only touch-first devices take the native path. */
+    if (window.matchMedia) return window.matchMedia('(pointer: coarse)').matches;
+    return true;
+  }
+  return false;
 }
 
 /** Desktop theater target: the video container, not the <video> element. */
@@ -931,6 +939,7 @@ function applyOrbitDockClearance() {
 /** Room-scale phone player — full viewport. Compact card is desktop-only. */
 function layoutVideoWinMobileRoom(win) {
   if (!win) return;
+  win.dataset.mobileRoom = '1';
   win.style.position = 'fixed';
   win.style.width = '100vw';
   win.style.height = '100dvh';

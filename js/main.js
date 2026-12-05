@@ -191,7 +191,7 @@ function makeWindowDraggable(winId, barId) {
     if (!mode) return;
     const dx = e.clientX - sx, dy = e.clientY - sy;
     const mw = (winId === 'player-win' ? 380 : winId === 'video-win' ? 300 : 240),
-      mh = (winId === 'player-win' ? 270 : winId === 'video-win' ? 260 : 200);
+      mh = (winId === 'player-win' ? 270 : winId === 'video-win' ? 280 : 200);
     const vw = window.innerWidth, vh = window.innerHeight;
     const margin = 8;
 
@@ -211,6 +211,10 @@ function makeWindowDraggable(winId, barId) {
 
       // Prevent the window from going off-screen or causing cut-off during live resize.
       // Shrink size on the far edges rather than shifting the opposite edge unexpectedly.
+      /* Dragging a west/north edge past the viewport edge stops the window growing there;
+         the opposite (east/south) edge stays put instead of jumping. */
+      if (/w/.test(mode) && l < margin) { w = sl + sw - margin; l = margin; }
+      if (/n/.test(mode) && t < margin) { h = st + sh - margin; t = margin; }
       l = Math.max(margin, l);
       t = Math.max(margin, t);
       if (l + w > vw - margin) w = vw - margin - l;
@@ -321,6 +325,9 @@ function makeWindowDraggable(winId, barId) {
   }, { passive: false });
   window.addEventListener('mouseup', onUp);
   window.addEventListener('touchend', onUp);
+  /* Alt-tab / lost pointer mid-drag must end the drag, not leave the window stuck to the cursor. */
+  window.addEventListener('blur', onUp);
+  window.addEventListener('touchcancel', onUp);
 }
 
 /* ── TOGGLE / CLOSE (Desktop + Mobile) ── */
@@ -652,6 +659,8 @@ makeWindowDraggable('lyrics-win', 'lyrics-bar');
       if (typeof isMob === 'function' && isMob()) {
         if (typeof layoutVideoWinMobileRoom === 'function') layoutVideoWinMobileRoom(vwWin);
       } else {
+        /* Leaving the full-viewport phone layout: drop its 100vw/100dvh box, back to the card. */
+        if (vwWin.dataset.mobileRoom === '1') delete vwWin.dataset.userPositioned;
         if (vwWin.dataset.userPositioned !== 'true' && typeof layoutVideoWinDefault === 'function') {
           layoutVideoWinDefault(vwWin);
         }
@@ -699,6 +708,10 @@ makeWindowDraggable('lyrics-win', 'lyrics-bar');
           if (typeof saveWindowPosition === 'function') {
             saveWindowPosition(id);
           }
+        }
+        /* Shrinking the viewport must not strand a dragged window off-screen. */
+        if (typeof clampWindowToViewport === 'function' && !isMob()) {
+          requestAnimationFrame(() => clampWindowToViewport(w, 8));
         }
       }
     });
