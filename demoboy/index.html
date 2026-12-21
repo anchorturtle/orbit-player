@@ -679,7 +679,7 @@ button.btn{border:0;cursor:pointer}
       <p>Turn it on and the maw keeps time. Four teeth tick at once, spread around the ring, stepping clockwise on the beat like the escapement in a clock.</p>
       <div class="deck">
         <canvas id="scope" aria-hidden="true"></canvas>
-        <div class="now"><b id="nowt">Test signal</b><span class="eyebrow" id="nowd">0:00</span></div>
+        <div class="now"><b id="nowt">Dances With The Uncanny</b><span class="eyebrow" id="nowd">0:00</span></div>
         <div class="bar" id="seek" role="slider" aria-label="Track position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><i id="seekf"></i></div>
         <div class="ctl">
           <button class="ib" type="button" id="prev" aria-label="Previous track">⏮</button>
@@ -708,7 +708,7 @@ button.btn{border:0;cursor:pointer}
     </div>
   </div>
 </section>
-<div class="mini" id="mini"><button class="ib" type="button" data-snd aria-label="Play or pause" aria-pressed="false"><span class="pp">▶</span></button><span id="minit">Test signal</span></div>
+<div class="mini" id="mini"><button class="ib" type="button" data-snd aria-label="Play or pause" aria-pressed="false"><span class="pp">▶</span></button><span id="minit">Dances With The Uncanny</span></div>
 <footer><div class="wrap"><span>DemoBoy: The Madness Within · an original game by anchorturtle · always in test</span><span>Built on Spawn</span></div></footer>
 
 <script>
@@ -812,11 +812,29 @@ function heroLoop(t){
 if(RM){cv.remove()}
 
 /* ================= SOUND + TEETH =================
-   TRACKS: add real files here once they're published beside the page, e.g.
-   {title:'Track name', note:'', src:'a/music/01-track.mp3'}
-   The generated test signal stays as track 00 until then. */
+   TRACKS: the live DemoBoy game soundtrack (score.js on Spawn, @anchorturtle/demoboy-the-madness-within), in game order. */
 const TRACKS=[
-  {title:'Test signal',note:'Generated live in your browser. Real tracks replace it.',synth:true,bpm:96}
+  {title:'Dances With The Uncanny',len:'3:49',src:'ost/01-dances-with-the-uncanny.mp3'},
+  {title:'Half-Time Furnace',len:'3:19',src:'ost/02-half-time-furnace.mp3'},
+  {title:'Machine Quarters',len:'3:28',src:'ost/03-machine-quarters.mp3'},
+  {title:'Scrap Choir',len:'3:19',src:'ost/04-scrap-choir.mp3'},
+  {title:'Starburst',len:'1:10',src:'ost/05-starburst.mp3'},
+  {title:'Anvil Amen',len:'3:19',src:'ost/06-anvil-amen.mp3'},
+  {title:'That New News',len:'3:24',src:'ost/07-that-new-news.mp3'},
+  {title:'Sweat',len:'2:36',src:'ost/08-sweat.mp3'},
+  {title:'Know Peace',len:'3:33',src:'ost/09-know-peace.mp3'},
+  {title:'LaserBreath',len:'2:42',src:'ost/10-laserbreath.mp3'},
+  {title:'Shaders',len:'3:00',src:'ost/11-shaders.mp3'},
+  {title:'Shadowman',len:'2:54',src:'ost/12-shadowman.mp3'},
+  {title:'Sunken Palace',len:'3:45',src:'ost/13-sunken-palace.mp3'},
+  {title:'Brass Knuckles',len:'3:39',src:'ost/14-brass-knuckles.mp3'},
+  {title:'Phaser Bay',len:'3:19',src:'ost/15-phaser-bay.mp3'},
+  {title:'Circuit Walker',len:'3:20',src:'ost/16-circuit-walker.mp3'},
+  {title:'Steam Rhodes',len:'3:19',src:'ost/17-steam-rhodes.mp3'},
+  {title:'Glitch Press',len:'3:20',src:'ost/18-glitch-press.mp3'},
+  {title:'VibeShift',len:'3:46',src:'ost/19-vibeshift.mp3'},
+  {title:'Oil Drum Funk',len:'3:21',src:'ost/20-oil-drum-funk.mp3'},
+  {title:'Night Shift Phaser',len:'3:20',src:'ost/21-night-shift-phaser.mp3'}
 ];
 const TEETH={"c":[319.0,316.2],"t":[{"sx":0,"sy":96,"w":68,"h":51,"x":139,"y":248,"a":-2.853,"r":155.6},{"sx":312,"sy":0,"w":66,"h":67,"x":161,"y":212,"a":-2.615,"r":146.9},{"sx":196,"sy":0,"w":59,"h":72,"x":186,"y":180,"a":-2.34,"r":146.9},{"sx":153,"sy":0,"w":41,"h":72,"x":226,"y":157,"a":-2.094,"r":146.0},{"sx":36,"sy":0,"w":33,"h":71,"x":263,"y":151,"a":-1.844,"r":139.9},{"sx":0,"sy":0,"w":34,"h":94,"x":299,"y":134,"a":-1.575,"r":139.4},{"sx":71,"sy":0,"w":31,"h":68,"x":342,"y":151,"a":-1.305,"r":139.2},{"sx":104,"sy":0,"w":47,"h":79,"x":370,"y":153,"a":-1.049,"r":148.2},{"sx":257,"sy":0,"w":53,"h":72,"x":394,"y":180,"a":-0.802,"r":145.9},{"sx":380,"sy":0,"w":66,"h":67,"x":412,"y":212,"a":-0.527,"r":145.9},{"sx":70,"sy":96,"w":66,"h":47,"x":433,"y":252,"a":-0.283,"r":154.6},{"sx":206,"sy":96,"w":64,"h":32,"x":437,"y":310,"a":0.051,"r":153.4},{"sx":329,"sy":96,"w":53,"h":37,"x":434,"y":346,"a":0.314,"r":150.1},{"sx":384,"sy":96,"w":70,"h":67,"x":400,"y":357,"a":0.554,"r":136.8},{"sx":132,"sy":165,"w":59,"h":69,"x":375,"y":381,"a":0.861,"r":131.6},{"sx":283,"sy":165,"w":44,"h":67,"x":352,"y":402,"a":1.154,"r":131.7},{"sx":353,"sy":165,"w":23,"h":37,"x":344,"y":439,"a":1.336,"r":146.0},{"sx":193,"sy":165,"w":41,"h":86,"x":299,"y":398,"a":1.574,"r":127.5},{"sx":329,"sy":165,"w":22,"h":37,"x":274,"y":439,"a":1.798,"r":146.0},{"sx":236,"sy":165,"w":45,"h":69,"x":243,"y":402,"a":1.975,"r":134.1},{"sx":72,"sy":165,"w":58,"h":69,"x":207,"y":381,"a":2.273,"r":131.2},{"sx":0,"sy":165,"w":70,"h":65,"x":170,"y":358,"a":2.582,"r":136.2},{"sx":272,"sy":96,"w":55,"h":38,"x":151,"y":346,"a":2.822,"r":150.7},{"sx":138,"sy":96,"w":66,"h":36,"x":137,"y":304,"a":3.096,"r":152.8}]};
 const mawc=document.getElementById('mawc'),mctx=mawc.getContext('2d');
@@ -921,8 +939,8 @@ document.getElementById('prev').addEventListener('click',()=>startTrack(cur-1));
 document.getElementById('next').addEventListener('click',()=>startTrack(cur+1));
 document.getElementById('seek').addEventListener('click',e=>{if(!audioEl||TRACKS[cur].synth||!audioEl.duration)return;const r=e.currentTarget.getBoundingClientRect();audioEl.currentTime=(e.clientX-r.left)/r.width*audioEl.duration});
 (()=>{const ol=document.getElementById('tracks');
-  ol.innerHTML=TRACKS.map((t,i)=>`<li data-i="${i}"><button type="button" data-play="${i}"><span class="n">${String(i).padStart(2,'0')}</span><span class="t">${t.title}<small>${t.note||''}</small></span><span class="d">${t.synth?'loop':(t.len||'')}</span></button></li>`).join('')
-   +[1,2,3].map(k=>`<li class="slot"><span>${String(TRACKS.length-1+k).padStart(2,'0')}</span><span>Track slot · awaiting file</span></li>`).join('');
+  ol.innerHTML=TRACKS.map((t,i)=>`<li data-i="${i}"><button type="button" data-play="${i}"><span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${t.title}<small>${t.note||''}</small></span><span class="d">${t.synth?'loop':(t.len||'')}</span></button></li>`).join('')
+   +'';
   ol.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>startTrack(+b.dataset.play)));})();
 /* scope + time readout, only while the deck is on screen */
 const scope=document.getElementById('scope'),sc=scope.getContext('2d');let scopeOn=false,sraf=0;
