@@ -199,9 +199,9 @@ input, textarea {
   background:
     linear-gradient(165deg, rgba(123,47,255,.07) 0%, transparent 38%),
     var(--win-bg);
-  /* Focused window blur: 32px still frosted over WebGL. */
-  backdrop-filter: blur(32px) saturate(1.85) brightness(1.05);
-  -webkit-backdrop-filter: blur(32px) saturate(1.85) brightness(1.05);
+  /* Focused window uses a compact live frost radius. */
+  backdrop-filter: blur(12px) saturate(1.65) brightness(1.05);
+  -webkit-backdrop-filter: blur(12px) saturate(1.65) brightness(1.05);
   border: 1px solid var(--win-border);
   border-radius: var(--win-radius);
   box-shadow: var(--win-shadow);
@@ -3368,8 +3368,8 @@ a.mob-btn:visited {
   background:
     linear-gradient(165deg, rgba(123,47,255,.10) 0%, transparent 45%),
     var(--win-bg);
-  backdrop-filter: blur(32px) saturate(1.85) brightness(1.05);
-  -webkit-backdrop-filter: blur(32px) saturate(1.85) brightness(1.05);
+  backdrop-filter: blur(12px) saturate(1.65) brightness(1.05);
+  -webkit-backdrop-filter: blur(12px) saturate(1.65) brightness(1.05);
   border: 1px solid var(--win-border);
   border-radius: var(--win-radius);
   box-shadow: var(--win-shadow);
@@ -3573,3 +3573,13 @@ a.mob-btn:visited {
 @media (prefers-reduced-motion: reduce) {
   #btn-demoboy, #btn-mob-demoboy { animation: none; }
 }
+
+/* Lean rendering: static frost instead of compositing live blur over a changing scene. */
+.orbit-lean .win, .orbit-lean #astor-promo {
+  --win-bg: rgba(9, 6, 24, .80);
+}
+.orbit-lean .win, .orbit-lean #astor-promo, .orbit-lean #dock-win {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.orbit-lean .grain-overlay { mix-blend-mode: normal; opacity: .023; }

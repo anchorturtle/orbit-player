@@ -2150,6 +2150,7 @@ document.getElementById('search-input').addEventListener('input', function () {
 /* ── PREMIUM LYRICS VIEWER ── */
 const LYRICS_RESUME_MS = 1500;
 let lyricsRafId = null;
+let cachedLyricRows = [], cachedLyricRoot = null, cachedLyricFirst = null, paintedLyric = -1;
 let lyricsDesiredScroll = 0;
 let lyricsCurrentScroll = 0;
 let lyricsUserBrowsing = false;
@@ -2465,21 +2466,25 @@ function syncLyrics() {
     else break;
   }
 
-  const lineEls = document.querySelectorAll('#lyrics-lines .lyric-line');
-  lineEls.forEach((el, i) => {
-    el.classList.remove('current', 'past', 'future');
-    const dist = i - currentIdx;
-    if (i === currentIdx) {
-      el.classList.add('current');
-    } else if (i < currentIdx) {
-      el.classList.add('past');
-    } else {
-      el.classList.add('future');
-    }
-    // depth
-    const absDist = Math.abs(dist);
-    el.style.opacity = (i === currentIdx) ? '1' : Math.max(0.22, 1 - absDist * 0.22);
-  });
+  const root = document.getElementById('lyrics-lines');
+  if (!root) return;
+  if (root !== cachedLyricRoot || root.firstElementChild !== cachedLyricFirst) {
+    cachedLyricRoot = root;
+    cachedLyricFirst = root.firstElementChild;
+    cachedLyricRows = Array.from(root.querySelectorAll('.lyric-line'));
+    paintedLyric = -1;
+  }
+  const lineEls = cachedLyricRows;
+  if (currentIdx !== paintedLyric) {
+    paintedLyric = currentIdx;
+    lineEls.forEach((el, i) => {
+      const dist = i - currentIdx;
+      el.classList.toggle('current', dist === 0);
+      el.classList.toggle('past', dist < 0);
+      el.classList.toggle('future', dist > 0);
+      el.style.opacity = dist === 0 ? '1' : Math.max(0.22, 1 - Math.abs(dist) * 0.22);
+    });
+  }
 
   // set desired scroll for continuous smooth follow
   // Use fractional position between current and next line for perfect continuous sync.
@@ -2524,21 +2529,23 @@ function startLyricsSyncLoop() {
   lyricsCurrentScroll = scrollEl.scrollTop;
   lyricsDesiredScroll = lyricsCurrentScroll;
 
-  const tick = () => {
-    if (scrollEl) {
-      if (!lyricsUserBrowsing) {
-        const actual = scrollEl.scrollTop;
-        if (Math.abs(actual - lyricsCurrentScroll) > 4) {
-          pauseLyricsFollow();
-        } else {
-          lyricsCurrentScroll += (lyricsDesiredScroll - lyricsCurrentScroll) * 0.038;
-          setLyricsScrollTop(lyricsCurrentScroll);
-        }
+  let last = null, lastLayout = -Infinity;
+  const tick = now => {
+    const dt = last === null ? 1000 / 60 : Math.min(50, now - last);
+    last = now;
+    if (now - lastLayout >= 16) { lastLayout = now; syncLyrics(); }
+    if (!lyricsUserBrowsing) {
+      const actual = scrollEl.scrollTop;
+      if (Math.abs(actual - lyricsCurrentScroll) > 4) {
+        pauseLyricsFollow();
       } else {
-        lyricsCurrentScroll = scrollEl.scrollTop;
+        lyricsCurrentScroll += (lyricsDesiredScroll - lyricsCurrentScroll) *
+          (1 - Math.pow(1 - 0.038, dt * 0.06));
+        if (Math.abs(actual - lyricsCurrentScroll) >= 0.5) setLyricsScrollTop(lyricsCurrentScroll);
       }
+    } else {
+      lyricsCurrentScroll = scrollEl.scrollTop;
     }
-    syncLyrics();
     lyricsRafId = requestAnimationFrame(tick);
   };
   lyricsRafId = requestAnimationFrame(tick);
