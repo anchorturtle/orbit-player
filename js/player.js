@@ -2149,6 +2149,7 @@ document.getElementById('search-input').addEventListener('input', function () {
 /* ── PREMIUM LYRICS VIEWER ── */
 const LYRICS_RESUME_MS = 1500;
 let lyricsRafId = null;
+let cachedLyricRows = [], cachedLyricRoot = null, cachedLyricFirst = null, paintedLyric = -1;
 let lyricsDesiredScroll = 0;
 let lyricsCurrentScroll = 0;
 let lyricsUserBrowsing = false;
@@ -2453,8 +2454,6 @@ async function updateLyricsViewer() {
   syncLyrics();
 }
 
-let _lyricsLineEls = null;
-let _lyricsLastIdx = -1;
 let _lyricsScrollEl = null;
 let _lyricsHeightsDirty = true;
 let _lyricsTops = null;
@@ -2462,15 +2461,10 @@ let _lyricsHeights = null;
 
 function invalidateLyricsLayoutCache() {
   _lyricsHeightsDirty = true;
-  _lyricsLineEls = null;
-  _lyricsLastIdx = -1;
-}
-
-function getLyricsLineEls() {
-  if (!_lyricsLineEls || !_lyricsLineEls.length) {
-    _lyricsLineEls = document.querySelectorAll('#lyrics-lines .lyric-line');
-  }
-  return _lyricsLineEls;
+  cachedLyricRows = [];
+  cachedLyricRoot = null;
+  cachedLyricFirst = null;
+  paintedLyric = -1;
 }
 
 function ensureLyricsGeometry(lineEls, scrollEl) {
@@ -2497,25 +2491,30 @@ function syncLyrics(forceClasses) {
     else break;
   }
 
-  const lineEls = getLyricsLineEls();
+  const root = document.getElementById('lyrics-lines');
+  if (!root) return;
+  if (root !== cachedLyricRoot || root.firstElementChild !== cachedLyricFirst) {
+    cachedLyricRoot = root;
+    cachedLyricFirst = root.firstElementChild;
+    cachedLyricRows = Array.from(root.querySelectorAll('.lyric-line'));
+    paintedLyric = -1;
+    _lyricsHeightsDirty = true;
+  }
+  const lineEls = cachedLyricRows;
   if (!lineEls.length) return;
 
-  // Class/opacity churn only when the active line changes (was every rAF).
-  if (forceClasses || currentIdx !== _lyricsLastIdx) {
+  // Class/opacity churn only when the active line changes.
+  if (forceClasses || currentIdx !== paintedLyric) {
+    paintedLyric = currentIdx;
     for (let i = 0; i < lineEls.length; i++) {
       const el = lineEls[i];
       const dist = i - currentIdx;
-      const nextClass = i === currentIdx ? 'current' : (i < currentIdx ? 'past' : 'future');
-      if (el.dataset.lyClass !== nextClass) {
-        el.classList.remove('current', 'past', 'future');
-        el.classList.add(nextClass);
-        el.dataset.lyClass = nextClass;
-      }
-      const absDist = Math.abs(dist);
-      const opacity = (i === currentIdx) ? '1' : String(Math.max(0.22, 1 - absDist * 0.22));
+      el.classList.toggle('current', dist === 0);
+      el.classList.toggle('past', dist < 0);
+      el.classList.toggle('future', dist > 0);
+      const opacity = dist === 0 ? '1' : String(Math.max(0.22, 1 - Math.abs(dist) * 0.22));
       if (el.style.opacity !== opacity) el.style.opacity = opacity;
     }
-    _lyricsLastIdx = currentIdx;
     _lyricsHeightsDirty = true; // current line font-size bump changes geometry
   }
 
@@ -2564,23 +2563,24 @@ function startLyricsSyncLoop() {
   lyricsCurrentScroll = scrollEl.scrollTop;
   lyricsDesiredScroll = lyricsCurrentScroll;
 
-  const tick = () => {
-    if (scrollEl) {
-      if (!lyricsUserBrowsing) {
-        const actual = scrollEl.scrollTop;
-        if (Math.abs(actual - lyricsCurrentScroll) > 4) {
-          pauseLyricsFollow();
-        } else {
-          // Snappier follow (was 0.038) — scroll writes are cheap; class thrash was the cost.
-          lyricsCurrentScroll += (lyricsDesiredScroll - lyricsCurrentScroll) * 0.055;
-          setLyricsScrollTop(lyricsCurrentScroll);
-        }
+  let last = null, lastLayout = -Infinity;
+  const tick = now => {
+    const dt = last === null ? 1000 / 60 : Math.min(50, now - last);
+    last = now;
+    // Sync desired scroll/classes at ~60Hz; scroll follow stays frame-rate independent.
+    if (now - lastLayout >= 16) { lastLayout = now; syncLyrics(false); }
+    if (!lyricsUserBrowsing) {
+      const actual = scrollEl.scrollTop;
+      if (Math.abs(actual - lyricsCurrentScroll) > 4) {
+        pauseLyricsFollow();
       } else {
-        lyricsCurrentScroll = scrollEl.scrollTop;
+        lyricsCurrentScroll += (lyricsDesiredScroll - lyricsCurrentScroll) *
+          (1 - Math.pow(1 - 0.055, dt * 0.06));
+        if (Math.abs(actual - lyricsCurrentScroll) >= 0.5) setLyricsScrollTop(lyricsCurrentScroll);
       }
+    } else {
+      lyricsCurrentScroll = scrollEl.scrollTop;
     }
-    // Desired scroll + class updates (classes only when line index changes)
-    syncLyrics(false);
     lyricsRafId = requestAnimationFrame(tick);
   };
   lyricsRafId = requestAnimationFrame(tick);

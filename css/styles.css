@@ -3599,3 +3599,13 @@ a.mob-btn:visited {
 @media (prefers-reduced-motion: reduce) {
   #btn-demoboy, #btn-mob-demoboy { animation: none; }
 }
+
+/* Lean rendering: static frost instead of compositing live blur over a changing scene. */
+.orbit-lean .win, .orbit-lean #astor-promo {
+  --win-bg: rgba(9, 6, 24, .80);
+}
+.orbit-lean .win, .orbit-lean #astor-promo, .orbit-lean #dock-win {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.orbit-lean .grain-overlay { mix-blend-mode: normal; opacity: .023; }

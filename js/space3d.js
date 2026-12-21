@@ -42,70 +42,72 @@
 
   const MOBILE = (typeof isMob === 'function') ? isMob() : (window.innerWidth < 768);
   // Prefer high-refresh when the display can do it (rAF cadence ≈ refresh rate).
-  // screen.refreshRate is Chromium; (update: fast) is the CSS media query fallback.
   const HIGH_REFRESH = (window.screen && Number(window.screen.refreshRate) >= 90)
     || (typeof window.matchMedia === 'function'
       && window.matchMedia('(update: fast)').matches);
-  // Cap DPR: foggy shaders hide retina; lower caps free fill for 120Hz.
-  const DPR_CAP = MOBILE ? 1.0 : (HIGH_REFRESH ? 1.15 : 1.25);
+  const gl = renderer.getContext();
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpuName = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  const software = /swiftshader|llvmpipe|softpipe|\bwarp\b|basic render|software raster/i.test(gpuName);
+  const host = document.documentElement;
+  // Slightly lower desktop cap on high-refresh panels; pixel budget still protects 4K.
+  const cap = MOBILE ? 1.15 : (HIGH_REFRESH ? 1.25 : 1.4);
+  const maxPixels = MOBILE ? 900000 : 2200000;
+  const leanPixels = software ? 105000 : 360000;
+  let lean = software, scale = 1, goal = 60, renderPeriod = software ? 1 / 30 : 0;
+  let dtSum = 0, frames = 0, fastWindows = 0;
+  host.classList.toggle('orbit-lean', lean);
 
-  // ── Adaptive resolution governor ──
-  // Holds the display's refresh target by trading render resolution (fog/glow
-  // hides softness; dropped frames do not). Tuned for 60–120Hz, not locked to 60.
-  let renderScale = 1.0;
-  const SCALE_MIN = 0.5, SCALE_MAX = 1.0;
-  // Floor / climb relative to the last measured full-scale cadence.
-  let targetFps = HIGH_REFRESH ? 110 : 58;
-  let fpsFloor = HIGH_REFRESH ? 90 : 52;
-  let fpsClimb = HIGH_REFRESH ? 105 : 56;
   function effectiveDPR() {
-    return Math.min(window.devicePixelRatio || 1, DPR_CAP) * renderScale;
+    const area = Math.max(1, innerWidth * innerHeight);
+    return Math.min(devicePixelRatio || 1, cap,
+      Math.sqrt((lean ? leanPixels : maxPixels) / area)) * scale;
   }
-  function applyRenderScale() {
-    renderer.setPixelRatio(effectiveDPR());
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  }
-  let perfAccum = 0, perfFrames = 0, perfWindow = 0;
-  let fpsAtFullScale = 0, floorStrikes = 0, governorOff = false;
-  let calibrateLeft = 3; // first windows learn the display's natural fps
-  function governFps(dt) {
-    if (governorOff) return;
-    // ignore stalls (tab switches, decode hitches) so one spike doesn't downscale
-    if (dt > 0.25) return;
-    perfAccum += dt; perfFrames++; perfWindow += dt;
-    if (perfWindow < 0.8) return;
-    const avgFps = perfFrames / perfAccum;
-    perfAccum = 0; perfFrames = 0; perfWindow = 0;
-    if (calibrateLeft > 0 && renderScale === SCALE_MAX) {
-      calibrateLeft--;
-      // Lock thresholds to this panel: 120Hz ≈ 110–120, 60Hz ≈ 55–60.
-      targetFps = Math.max(55, Math.min(144, avgFps));
-      fpsFloor = targetFps * 0.82;
-      fpsClimb = targetFps * 0.94;
+  function setDpr() { renderer.setPixelRatio(effectiveDPR()); }
+  function resetFrameBudget() { dtSum = 0; frames = 0; }
+  function stepBudget(dt) {
+    if (dt <= 0) return;
+    dtSum += Math.min(dt, 0.5);
+    if (++frames < 3 || dtSum < 0.65) return;
+    const fps = frames / dtSum;
+    resetFrameBudget();
+    if (!lean && fps < Math.min(34, goal * 0.60)) {
+      lean = true;
+      scale = 1;
+      renderPeriod = 1 / 30;
+      host.classList.add('orbit-lean');
+      setDpr();
       return;
     }
-    if (avgFps < fpsFloor && renderScale > SCALE_MIN) {
-      if (renderScale === SCALE_MAX) fpsAtFullScale = avgFps;
-      renderScale = Math.max(SCALE_MIN, renderScale * 0.88);
-      applyRenderScale();
-    } else if (avgFps < fpsFloor && renderScale <= SCALE_MIN) {
-      // bottomed out and STILL slow → we're not fill-rate bound (e.g. a
-      // compositor-throttled webview or vsync cap). Blurring buys nothing,
-      // so give the pixels back and stop governing.
-      if (++floorStrikes >= 3 && (!fpsAtFullScale || avgFps < fpsAtFullScale * 1.25)) {
-        renderScale = SCALE_MAX;
-        applyRenderScale();
-        governorOff = true;
+    if (lean) {
+      // Slow rendering may still be GPU-bound; cut redraws before blocking the controls.
+      if (fps < 24) {
+        fastWindows = 0;
+        if (renderPeriod < 1 / 20) renderPeriod = 1 / 20;
+        else if (renderPeriod < 1 / 15) renderPeriod = 1 / 15;
+      } else if (fps >= Math.min(55, goal * 0.91) && ++fastWindows >= 4) {
+        fastWindows = 0;
+        if (software) return;
+        renderPeriod = 0;
+        // Keep the lighter scene on a recovered tab; restore full quality on a fresh load.
+      } else if (fps < Math.min(55, goal * 0.91)) {
+        fastWindows = 0;
       }
-    } else if (avgFps > fpsClimb && renderScale < SCALE_MAX) {
-      // climb back slowly so we don't oscillate
-      floorStrikes = 0;
-      renderScale = Math.min(SCALE_MAX, renderScale * 1.05);
-      applyRenderScale();
-    } else {
-      floorStrikes = 0;
+      return;
+    }
+    if (fps < goal * 0.92) {
+      fastWindows = 0;
+      const next = Math.max(0.50, scale * 0.86);
+      if (next !== scale) { scale = next; setDpr(); }
+    } else if (fps >= goal * 0.985 && scale < 1 && ++fastWindows >= 3) {
+      fastWindows = 0;
+      scale = Math.min(1, scale * 1.05);
+      setDpr();
+    } else if (fps < goal * 0.985) {
+      fastWindows = 0;
     }
   }
+  const blend = (w, dt) => 1 - Math.pow(1 - w, dt * 60);
 
   renderer.setPixelRatio(effectiveDPR());
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -364,6 +366,7 @@
     uniform float uGain;
     uniform sampler2D uWaveTex;
     uniform sampler2D uFreqTex;
+    uniform sampler2D uCloud;
     uniform vec3 uColA;
     uniform vec3 uColB;
     uniform vec3 uColC;
@@ -372,7 +375,6 @@
     varying vec3 vPos;
     varying vec3 vView;
     varying float vDisp;
-    ${NOISE_GLSL}
     void main(){
       vec3 n = normalize(vPos);
       float lon = atan(n.z, n.x) / 6.2831853 + 0.5;
@@ -390,8 +392,10 @@
 
       // ── domain-warped flow (the "wind" the light rides on) ──
       float t = uTime * 0.05;
-      float warp  = fbm(n * 2.3 + vec3(t, -t * 0.7, t * 0.4));
-      float warp2 = fbm(n * 4.1 - vec3(t * 1.3, t * 0.5, -t * 0.8) + warp * 1.6);
+      float warp = texture2D(uCloud, n.xy * 0.40 + n.z * vec2(0.18, -0.24)
+        + vec2(t * 0.22, -t * 0.15)).r;
+      float warp2 = texture2D(uCloud, n.xz * 0.56 + n.y * vec2(0.24, 0.19)
+        - vec2(t * 0.19, t * 0.12) + warp * 0.11).g;
 
       // ── aurora curtains: ribbons of light flowing around the planet,
       //    phase-danced by the live waveform, lit by the spectrum ──
@@ -406,7 +410,8 @@
       float polar = smoothstep(0.55, 0.95, abs(lat)); // faint polar crown
 
       // ── ethereal mist (cosmic fog, breathes with the music) ──
-      float mist = fbm(n * 3.3 + vec3(-t * 1.2, t * 0.9, t * 0.6) + wave * 0.7 + warp * 0.8);
+      float mist = texture2D(uCloud, n.yz * 0.53 + n.x * vec2(-0.21, 0.24)
+        + vec2(-t * 0.18, t * 0.11) + wave * 0.08 + warp * 0.10).r;
       mist = smoothstep(0.25, 0.95, mist);
 
       // ── limb weighting: fog hugs the edge of the planet ──
@@ -491,6 +496,7 @@
   `;
   // Two counter-drifting shells: a dense inner fog and a wilder, fainter
   // outer veil — the offset lumps between them read as true 3D depth.
+  const auroraFlow = bakeFbmTexture(128, 128, 6.8, 6.8, 8.0, 8.0, 193);
   function makeAuroraShell(radiusMul, seed, puff, gain, octaves) {
     const u = {
       uTime:    { value: 0 },
@@ -501,6 +507,7 @@
       uGain:    { value: gain },
       uWaveTex: { value: waveTex },
       uFreqTex: { value: freqTex },
+      uCloud:   { value: auroraFlow },
       uColA:    { value: palA },
       uColB:    { value: palB },
       uColC:    { value: palC },
@@ -1587,8 +1594,8 @@
     } catch (e) { /* audio graph not ready yet */ }
   }
 
-  let _audioTexFrame = 0;
-  function sampleAudio() {
+  let audioElapsed = 1 / 30;
+  function sampleAudio(dt) {
     if (!analyser) { tryHookAudio(); return; }
     try {
       analyser.getByteFrequencyData(freqData);
@@ -1600,12 +1607,13 @@
       for (let i = 0; i < freqData.length; i += 2) all += freqData[i];
       bass = bass / Math.max(1, bassBins - 1) / 255;
       all = all / Math.max(1, (freqData.length / 2)) / 255;
-      bassSm += (bass - bassSm) * 0.18;
-      levelSm += (all - levelSm) * 0.12;
+      bassSm += (bass - bassSm) * blend(0.18, dt);
+      levelSm += (all - levelSm) * blend(0.12, dt);
 
       // GPU texture uploads at ~30Hz — aurora still reads smooth due to shader lerp
-      _audioTexFrame++;
-      if ((_audioTexFrame & 1) === 0) return;
+      audioElapsed += dt;
+      if (audioElapsed < 1 / 30 - 0.001) return;
+      audioElapsed = Math.max(-0.001, audioElapsed - 1 / 30);
 
       analyser.getByteTimeDomainData(timeData);
 
@@ -1696,24 +1704,34 @@
   const _shootTail = new THREE.Vector3();
   const _projPlanet = new THREE.Vector3();
 
+  let timeSinceRender = 0, renderDebt = 0;
   function frame() {
     rafId = requestAnimationFrame(frame);
     const rawDt = clock.getDelta();
-    const dt = Math.min(rawDt, 0.05);
     const t = clock.elapsedTime;
-
-    governFps(rawDt);
-    if (htmlEl.classList.contains('orbit-resizing')) return;
-    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-    if (videoWinElCached && fsEl === videoWinElCached) return;
-    if (imageWinElCached && fsEl === imageWinElCached) return;
-    sampleAudio();
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (htmlEl.classList.contains('orbit-resizing') ||
+        (videoWinElCached && fs === videoWinElCached) ||
+        (imageWinElCached && fs === imageWinElCached)) {
+      resetFrameBudget();
+      timeSinceRender = 0; renderDebt = 0;
+      return;
+    }
+    stepBudget(rawDt);
+    timeSinceRender += Math.min(rawDt, 0.08);
+    renderDebt += Math.min(rawDt, 0.08);
+    if (renderPeriod && renderDebt + 0.001 < renderPeriod) return;
+    const dt = Math.min(timeSinceRender, 0.08);
+    timeSinceRender = 0;
+    renderDebt = renderPeriod ? Math.max(0, Math.min(renderPeriod, renderDebt - renderPeriod)) : 0;
+    sampleAudio(dt);
     watchTrack(dt);
 
     // smooth palette flow (planet melts from one song's world to the next)
-    palA.lerp(tgtA, 0.022);
-    palB.lerp(tgtB, 0.022);
-    palC.lerp(tgtC, 0.022);
+    const palBlend = blend(0.022, dt);
+    palA.lerp(tgtA, palBlend);
+    palB.lerp(tgtB, palBlend);
+    palC.lerp(tgtC, palBlend);
 
     // uniforms — every visible planet view (hero + in-flight clones)
     for (let vi = 0; vi < planetViews.length; vi++) {
@@ -1736,6 +1754,7 @@
     starUniforms.uTime.value = t;
     starUniforms.uAudio.value = levelSm;
     galaxyU.uTime.value = t;
+    const nebBlend = blend(0.004, dt);
     for (let ni = 0; ni < nebulae.length; ni++) {
       const n = nebulae[ni];
       n.u.uTime.value = t;
@@ -1743,8 +1762,8 @@
       n.mesh.rotation.z += n.rs * dt;
       if (n.tint) {
         // the two nearest nebulae slowly absorb the song's palette
-        n.u.uC1.value.lerp(tgtA, 0.004);
-        n.u.uC2.value.lerp(tgtB, 0.004);
+        n.u.uC1.value.lerp(tgtA, nebBlend);
+        n.u.uC2.value.lerp(tgtB, nebBlend);
       }
     }
 
@@ -1765,9 +1784,10 @@
     const driftY = Math.cos(t * 0.023) * 0.34 + Math.sin(t * 0.017 + 1.0) * 0.22;
     const mx = mouse.has ? mouse.x * 0.5 : 0;
     const my = mouse.has ? -mouse.y * 0.3 : 0;
-    camera.position.x += ((driftX + mx) - camera.position.x) * 0.012;
-    camera.position.y += ((driftY + my) - camera.position.y) * 0.012;
-    camera.position.z += ((baseZ + Math.sin(t * 0.013) * 0.45) - camera.position.z) * 0.008;
+    const cameraBlend = blend(0.012, dt);
+    camera.position.x += ((driftX + mx) - camera.position.x) * cameraBlend;
+    camera.position.y += ((driftY + my) - camera.position.y) * cameraBlend;
+    camera.position.z += ((baseZ + Math.sin(t * 0.013) * 0.45) - camera.position.z) * blend(0.008, dt);
     camera.lookAt(0, 0, 0);
 
     // ── drag / cancel: preview the recede-arc ──
@@ -1891,15 +1911,37 @@
     renderer.render(scene, camera);
   }
 
-  // Pause rendering when the tab is hidden (battery + perf)
+  // Measure unloaded requestAnimationFrame cadence before starting the WebGL work.
+  // This is a budget, not a guarantee or an artificial delay between fast frames.
+  let lastPulse = null;
+  const intervals = [];
+  let calibrated = false;
+  function calibrate(now) {
+    if (lastPulse !== null) intervals.push(now - lastPulse);
+    lastPulse = now;
+    if (intervals.length < 5) { rafId = requestAnimationFrame(calibrate); return; }
+    const sorted = intervals.slice().sort((a, b) => a - b);
+    goal = Math.min(120, Math.max(30, 1000 / Math.max(1, sorted[1])));
+    calibrated = true;
+    clock.getDelta();
+    frame();
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    } else if (!rafId) {
-      clock.getDelta(); // swallow the gap
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = null;
+      return;
+    }
+    if (rafId !== null) return;
+    resetFrameBudget();
+    timeSinceRender = 0; renderDebt = 0;
+    if (!calibrated) {
+      intervals.length = 0; lastPulse = null;
+      rafId = requestAnimationFrame(calibrate);
+    } else {
+      clock.getDelta();
       frame();
     }
   });
-
-  frame();
+  rafId = requestAnimationFrame(calibrate);
 })();
