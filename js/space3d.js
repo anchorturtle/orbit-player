@@ -41,12 +41,17 @@
   document.documentElement.classList.add('space3d-on');
 
   const MOBILE = (typeof isMob === 'function') ? isMob() : (window.innerWidth < 768);
+  // Prefer high-refresh when the display can do it (rAF cadence ≈ refresh rate).
+  const HIGH_REFRESH = (window.screen && Number(window.screen.refreshRate) >= 90)
+    || (typeof window.matchMedia === 'function'
+      && window.matchMedia('(update: fast)').matches);
   const gl = renderer.getContext();
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const gpuName = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
   const software = /swiftshader|llvmpipe|softpipe|\bwarp\b|basic render|software raster/i.test(gpuName);
   const host = document.documentElement;
-  const cap = MOBILE ? 1.25 : 1.5;
+  // Slightly lower desktop cap on high-refresh panels; pixel budget still protects 4K.
+  const cap = MOBILE ? 1.15 : (HIGH_REFRESH ? 1.25 : 1.4);
   const maxPixels = MOBILE ? 900000 : 2200000;
   const leanPixels = software ? 105000 : 360000;
   let lean = software, scale = 1, goal = 60, renderPeriod = software ? 1 / 30 : 0;
@@ -279,13 +284,14 @@
   };
 
   // Segment counts tuned for shader-driven surfaces (noise hides tessellation).
-  const PLANET_SEG_W = MOBILE ? 48 : 64;
-  const PLANET_SEG_H = MOBILE ? 32 : 48;
+  const PLANET_SEG_W = MOBILE ? 40 : (HIGH_REFRESH ? 48 : 56);
+  const PLANET_SEG_H = MOBILE ? 28 : (HIGH_REFRESH ? 32 : 40);
   const planet = new THREE.Mesh(
     new THREE.SphereGeometry(PLANET_R, PLANET_SEG_W, PLANET_SEG_H),
     new THREE.ShaderMaterial({
       uniforms: planetUniforms,
-      defines: { FBM_OCT: 2 },
+      // One octave on high-refresh / mobile — storm still reads, fill cost drops hard.
+      defines: { FBM_OCT: (MOBILE || HIGH_REFRESH) ? 1 : 2 },
       transparent: true,
       depthWrite: true,
       vertexShader: `
@@ -525,8 +531,8 @@
     return { mesh, u };
   }
   const auroraShells = [
-    makeAuroraShell(1.07, 0.0, 0.72, 1.0, 2),  // dense inner fog (2 octaves — quality preserved via soft additive)
-    makeAuroraShell(1.21, 7.3, 1.45, 0.5, 2)   // wild outer veil, cheap noise (it's faint)
+    makeAuroraShell(1.07, 0.0, 0.72, 1.0, (MOBILE || HIGH_REFRESH) ? 1 : 2),  // dense inner fog
+    makeAuroraShell(1.21, 7.3, 1.45, 0.5, 1)   // outer veil — always 1 octave (faint additive)
   ];
 
   /* Outer halo — soft glow with frequency-driven aurora rays bleeding outward */
@@ -539,12 +545,12 @@
     uColB: { value: palB },
     uFade: { value: 1 }
   };
-  const atmoSeg = MOBILE ? 32 : 40;
+  const atmoSeg = MOBILE ? 28 : (HIGH_REFRESH ? 32 : 36);
   const atmosphere = new THREE.Mesh(
     new THREE.SphereGeometry(PLANET_R * 1.5, atmoSeg, atmoSeg),
     new THREE.ShaderMaterial({
       uniforms: atmoUniforms,
-      defines: { FBM_OCT: 2 },
+      defines: { FBM_OCT: 1 },
       side: THREE.BackSide,
       transparent: true,
       depthWrite: false,
@@ -592,7 +598,7 @@
   ringGroup.rotation.y = -0.22;
   scene.add(ringGroup);
 
-  const RING_COUNT = MOBILE ? 260 : 480;
+  const RING_COUNT = MOBILE ? 180 : (HIGH_REFRESH ? 280 : 360);
   const ringGeo = new THREE.BufferGeometry();
   {
     const pos = new Float32Array(RING_COUNT * 3);
@@ -829,7 +835,7 @@
 
 
   /* ════════════════ STARFIELD (deep parallax, twinkle) ════════════════ */
-  const STAR_COUNT = MOBILE ? 1100 : 2200;
+  const STAR_COUNT = MOBILE ? 700 : (HIGH_REFRESH ? 1100 : 1600);
   const starGeo = new THREE.BufferGeometry();
   {
     const pos = new Float32Array(STAR_COUNT * 3);
@@ -1691,6 +1697,8 @@
   const htmlEl = document.documentElement;
   const videoWinElCached = document.getElementById('video-win');
   const imageWinElCached = document.getElementById('image-win');
+  const planetBgElCached = document.getElementById('planet-bg');
+  let _lastPlanetTx = NaN, _lastPlanetTy = NaN;
   // Reused temps — avoid Vector3.clone() GC in the hot shooter path
   const _shootHead = new THREE.Vector3();
   const _shootTail = new THREE.Vector3();
@@ -1843,13 +1851,17 @@
 
     // ── keep DOM #focal-title glued to the planet's projected screen position ──
     // (stationary white title centered ON the planet while camera drifts on drag)
-    const planetBgEl = document.getElementById('planet-bg');
-    if (planetBgEl && planetBgEl.style.display !== 'none') {
+    if (planetBgElCached && planetBgElCached.style.display !== 'none') {
       const follow = (arcAnim && arcAnim.in && arcAnim.in.group) ? arcAnim.in.group : currentView.group;
       _projPlanet.copy(follow.position).project(camera);
       const tx = (_projPlanet.x * 0.5 + 0.5) * window.innerWidth - window.innerWidth / 2;
       const ty = (-_projPlanet.y * 0.5 + 0.5) * window.innerHeight - window.innerHeight / 2;
-      planetBgEl.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
+      // Skip sub-pixel style writes — they force compositor sync every frame.
+      if (Math.abs(tx - _lastPlanetTx) > 0.4 || Math.abs(ty - _lastPlanetTy) > 0.4) {
+        _lastPlanetTx = tx;
+        _lastPlanetTy = ty;
+        planetBgElCached.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px)';
+      }
     }
 
     // shooting stars

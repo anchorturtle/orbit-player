@@ -3,6 +3,13 @@
    Gallery data, rendering, image viewer (lightbox / enlarged viewer) + navigation
    ============================================ */
 
+/** Grid thumbs are small WebP; masters stay for the viewer. */
+function galleryThumbPath(src) {
+  const base = src.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
+  // Encode spaces/special chars so <img src> resolves (e.g. "jestr dollar").
+  return 'images/thumbs/' + encodeURIComponent(base) + '.webp';
+}
+
 const GALLERY = [
   {src: 'images/jestr-gradient.PNG'},
   {src: 'images/demoboypeace.PNG'},
@@ -53,7 +60,7 @@ const GALLERY = [
   {src: 'images/zbanana2.jpg'},
   {src: 'images/zbuild_blocks_album.jpg'},
   {src: 'images/zbuildingblocks.jpg'},
-];
+].map(g => Object.assign({}, g, { thumb: galleryThumbPath(g.src) }));
 
 const VIDEOS = [
   {
@@ -207,7 +214,7 @@ function renderGalleryImages() {
   const grid = document.getElementById('gw-grid');
   if (!grid) return;
   grid.innerHTML = GALLERY.map((g, i) =>
-    `<div class="gallery-item" data-gi="${i}"><img src="${g.src}" alt="" loading="lazy"/><button class="gallery-view-btn" title="Open in Viewer"><span class="material-symbols-outlined">zoom_in</span></button></div>`
+    `<div class="gallery-item" data-gi="${i}"><img src="${g.thumb || g.src}" alt="" loading="lazy" decoding="async" width="180" height="180"/><button class="gallery-view-btn" title="Open in Viewer"><span class="material-symbols-outlined">zoom_in</span></button></div>`
   ).join('');
 
   grid.querySelectorAll('.gallery-item').forEach(el => {

@@ -596,7 +596,11 @@ makeWindowDraggable('lyrics-win', 'lyrics-bar');
     if (typeof syncWindowGlassTiers === 'function') syncWindowGlassTiers();
   }
 
+  let _orbitResizeTimer = 0;
   window.addEventListener('resize', () => {
+    // Coalesce rapid resize/orientation events — layout work is expensive with many windows.
+    clearTimeout(_orbitResizeTimer);
+    _orbitResizeTimer = setTimeout(() => {
     if (!isMob()) applyDesktopLayout();
 
     // If we crossed from mobile to desktop (or rotated), clean up any detail backdrop
@@ -718,5 +722,6 @@ makeWindowDraggable('lyrics-win', 'lyrics-bar');
     if (isMob() && typeof updateMobPlayerHeight === 'function') {
       updateMobPlayerHeight();
     }
+    }, 100);
   });
 })();

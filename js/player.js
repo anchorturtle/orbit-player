@@ -1088,7 +1088,7 @@ function drawWaveform(playedFrac = 0) {
   // fight it with inline styles; this is what kept mis-sizing the waveform)
   const rect = canvas.getBoundingClientRect();
   // Waveform is soft bars — full retina DPR rarely helps and burns 2D canvas time.
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
   const cssW = Math.max(48, rect.width || 300);
   const cssH = Math.max(14, rect.height || 28);
   const bufW = Math.round(cssW * dpr);
@@ -1144,13 +1144,12 @@ function drawWaveform(playedFrac = 0) {
     roundBar(ctx, x, centerY + 1.5, barW, barH * 0.55, barW / 2);
   }
 
-  // glowing playhead needle at the play boundary
+  // playhead needle — no shadowBlur (was a 2D canvas tax every redraw)
   if (playedFrac > 0.001 && playedFrac < 0.999) {
-    ctx.shadowBlur = 7;
-    ctx.shadowColor = hexToRgba(colC, 0.9);
-    ctx.fillStyle = 'rgba(245,250,255,.92)';
-    ctx.fillRect(playedX - 0.6, 1, 1.2, cssH - 2);
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = hexToRgba(colC, 0.95);
+    ctx.fillRect(playedX - 1.2, 1, 2.4, cssH - 2);
+    ctx.fillStyle = 'rgba(245,250,255,.95)';
+    ctx.fillRect(playedX - 0.55, 1, 1.1, cssH - 2);
   }
 }
 
@@ -2352,6 +2351,7 @@ async function updateLyricsViewer() {
   }
 
   linesEl.innerHTML = '';
+  invalidateLyricsLayoutCache();
 
   const lyrics = track.lyrics || [];
   if (lyrics.length === 0) {
@@ -2374,6 +2374,7 @@ async function updateLyricsViewer() {
 
     linesEl.appendChild(div);
   });
+  invalidateLyricsLayoutCache();
 
   // Attach smart click handler to the lines container for "click any part to seek"
   // Supports interpolation between lines for precise playback control.
@@ -2453,7 +2454,31 @@ async function updateLyricsViewer() {
   syncLyrics();
 }
 
-function syncLyrics() {
+let _lyricsScrollEl = null;
+let _lyricsHeightsDirty = true;
+let _lyricsTops = null;
+let _lyricsHeights = null;
+
+function invalidateLyricsLayoutCache() {
+  _lyricsHeightsDirty = true;
+  cachedLyricRows = [];
+  cachedLyricRoot = null;
+  cachedLyricFirst = null;
+  paintedLyric = -1;
+}
+
+function ensureLyricsGeometry(lineEls, scrollEl) {
+  if (!_lyricsHeightsDirty && _lyricsTops && _lyricsTops.length === lineEls.length) return;
+  _lyricsTops = new Float32Array(lineEls.length);
+  _lyricsHeights = new Float32Array(lineEls.length);
+  for (let i = 0; i < lineEls.length; i++) {
+    _lyricsTops[i] = lineEls[i].offsetTop;
+    _lyricsHeights[i] = lineEls[i].offsetHeight;
+  }
+  _lyricsHeightsDirty = false;
+}
+
+function syncLyrics(forceClasses) {
   if (!audio || currentIndex < 0) return;
   const track = TRACKS[currentIndex];
   const lyrics = track.lyrics || [];
@@ -2473,17 +2498,24 @@ function syncLyrics() {
     cachedLyricFirst = root.firstElementChild;
     cachedLyricRows = Array.from(root.querySelectorAll('.lyric-line'));
     paintedLyric = -1;
+    _lyricsHeightsDirty = true;
   }
   const lineEls = cachedLyricRows;
-  if (currentIdx !== paintedLyric) {
+  if (!lineEls.length) return;
+
+  // Class/opacity churn only when the active line changes.
+  if (forceClasses || currentIdx !== paintedLyric) {
     paintedLyric = currentIdx;
-    lineEls.forEach((el, i) => {
+    for (let i = 0; i < lineEls.length; i++) {
+      const el = lineEls[i];
       const dist = i - currentIdx;
       el.classList.toggle('current', dist === 0);
       el.classList.toggle('past', dist < 0);
       el.classList.toggle('future', dist > 0);
-      el.style.opacity = dist === 0 ? '1' : Math.max(0.22, 1 - Math.abs(dist) * 0.22);
-    });
+      const opacity = dist === 0 ? '1' : String(Math.max(0.22, 1 - Math.abs(dist) * 0.22));
+      if (el.style.opacity !== opacity) el.style.opacity = opacity;
+    }
+    _lyricsHeightsDirty = true; // current line font-size bump changes geometry
   }
 
   // set desired scroll for continuous smooth follow
@@ -2491,16 +2523,16 @@ function syncLyrics() {
   // On mobile we bias the current line towards the top of the viewport so upcoming lines are easy to read.
   // Autoscroll is always "on" (desired is always computed from playback), but we delay applying the
   // actual scroll until the user has stopped interacting for a short while.
-  const currentLine = lineEls[currentIdx];
-  const scrollEl = document.getElementById('lyrics-scroll');
-  if (currentLine && scrollEl) {
+  const scrollEl = _lyricsScrollEl || document.getElementById('lyrics-scroll');
+  _lyricsScrollEl = scrollEl;
+  if (scrollEl && lineEls[currentIdx]) {
+    ensureLyricsGeometry(lineEls, scrollEl);
     let targetScroll;
     if (currentIdx < lyrics.length - 1) {
-      const nextLine = lineEls[currentIdx + 1];
-      const progress = (time - lyrics[currentIdx].time) / (lyrics[currentIdx + 1].time - lyrics[currentIdx].time);
-      const currTop = currentLine.offsetTop;
-      const nextTop = nextLine.offsetTop;
-      const lineCenterOffset = currentLine.offsetHeight / 2;
+      const progress = (time - lyrics[currentIdx].time) / Math.max(0.001, lyrics[currentIdx + 1].time - lyrics[currentIdx].time);
+      const currTop = _lyricsTops[currentIdx];
+      const nextTop = _lyricsTops[currentIdx + 1];
+      const lineCenterOffset = _lyricsHeights[currentIdx] / 2;
 
       let topBias;
       if (typeof isMob === 'function' && isMob()) {
@@ -2512,7 +2544,7 @@ function syncLyrics() {
       }
       targetScroll = currTop + progress * (nextTop - currTop) - topBias + lineCenterOffset;
     } else {
-      const lineCenter = currentLine.offsetTop + (currentLine.offsetHeight / 2);
+      const lineCenter = _lyricsTops[currentIdx] + (_lyricsHeights[currentIdx] / 2);
       targetScroll = lineCenter - (scrollEl.clientHeight * 0.42);
     }
 
@@ -2525,6 +2557,8 @@ function startLyricsSyncLoop() {
   const scrollEl = document.getElementById('lyrics-scroll');
   if (!scrollEl) return;
 
+  _lyricsScrollEl = scrollEl;
+  invalidateLyricsLayoutCache();
   lyricsUserBrowsing = false;
   lyricsCurrentScroll = scrollEl.scrollTop;
   lyricsDesiredScroll = lyricsCurrentScroll;
@@ -2533,14 +2567,15 @@ function startLyricsSyncLoop() {
   const tick = now => {
     const dt = last === null ? 1000 / 60 : Math.min(50, now - last);
     last = now;
-    if (now - lastLayout >= 16) { lastLayout = now; syncLyrics(); }
+    // Sync desired scroll/classes at ~60Hz; scroll follow stays frame-rate independent.
+    if (now - lastLayout >= 16) { lastLayout = now; syncLyrics(false); }
     if (!lyricsUserBrowsing) {
       const actual = scrollEl.scrollTop;
       if (Math.abs(actual - lyricsCurrentScroll) > 4) {
         pauseLyricsFollow();
       } else {
         lyricsCurrentScroll += (lyricsDesiredScroll - lyricsCurrentScroll) *
-          (1 - Math.pow(1 - 0.038, dt * 0.06));
+          (1 - Math.pow(1 - 0.055, dt * 0.06));
         if (Math.abs(actual - lyricsCurrentScroll) >= 0.5) setLyricsScrollTop(lyricsCurrentScroll);
       }
     } else {
@@ -2736,7 +2771,7 @@ function openSongDetail(slug) {
       if (!_songDetailBackdrop || !_songDetailBackdrop.parentNode) {
         _songDetailBackdrop = document.createElement('div');
         _songDetailBackdrop.id = 'song-detail-backdrop';
-        _songDetailBackdrop.style.cssText = 'position:fixed;inset:0;background:rgba(2,1,8,.52);z-index:6100;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);';
+        _songDetailBackdrop.style.cssText = 'position:fixed;inset:0;background:rgba(2,1,8,.62);z-index:6100;';
         _songDetailBackdrop.onclick = (e) => {
           e.stopPropagation();
           const w = document.getElementById('song-detail-win');
@@ -2796,8 +2831,8 @@ function showToast(message, duration = 1800) {
       position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
       background:rgba(10,6,30,.92); color:#e9e1de; padding:8px 16px;
       border-radius:8px; font-size:11px; font-weight:600; letter-spacing:.5px;
-      border:1px solid rgba(123,47,255,.25); z-index:9999; backdrop-filter:blur(12px);
-      box-shadow:0 4px 20px rgba(0,0,0,.4);
+      border:1px solid rgba(123,47,255,.28); z-index:9999;
+      box-shadow:0 4px 20px rgba(0,0,0,.45), 0 0 24px rgba(123,47,255,.2);
     `;
     document.body.appendChild(toast);
   }

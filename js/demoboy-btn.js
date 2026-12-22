@@ -50,7 +50,7 @@
     var w = it.btn.offsetWidth, h = it.btn.offsetHeight;
     if (!w || !h) { it.w = 0; return false; }
     if (w === it.w && h === it.h) return true;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     it.w = w; it.h = h; it.dpr = dpr;
     it.cv.style.width = (w + 2 * PAD) + 'px'; it.cv.style.height = (h + 2 * PAD) + 'px';
     it.cv.style.left = (-PAD - 1) + 'px'; it.cv.style.top = (-PAD - 1) + 'px'; // -1 = button border
@@ -117,7 +117,7 @@
     var last = 0;
     function frame(now) {
       requestAnimationFrame(frame);
-      if (document.hidden || now - last < 48) return; // ~20 fps
+      if (document.hidden || now - last < 80) return; // ~12 fps — dock accent, not a hero loop
       last = now;
       for (var i = 0; i < items.length; i++) draw(items[i], now, false);
     }
