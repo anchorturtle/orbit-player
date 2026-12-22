@@ -314,6 +314,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .play .kb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--void) 0%,rgba(7,4,12,.35) 40%,rgba(7,4,12,.6) 75%,var(--void) 100%)}
 .play .glow{position:absolute;left:50%;top:30%;width:min(80vw,620px);aspect-ratio:1;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:.55;pointer-events:none;-webkit-mask-image:radial-gradient(circle,#000 45%,transparent 70%);mask-image:radial-gradient(circle,#000 45%,transparent 70%)}
 .play .wrap{position:relative}
+.live{padding-block:clamp(60px,10vh,120px)}
+.live .wrap{max-width:980px;text-align:center}
+.live .eyebrow{margin-bottom:14px}
+.live h2{margin:0 0 26px}
+.live .frame{position:relative;width:100%;aspect-ratio:16/9;min-height:304px;background:var(--void);border:1px solid var(--steel);box-shadow:0 0 0 1px rgba(90,53,232,.25),0 24px 80px rgba(90,53,232,.22),inset 0 0 40px rgba(0,0,0,.6);clip-path:polygon(0 12px,12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px))}
+.live iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.live .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:26px}
 /* ---------- lineage ---------- */
 .lineage{position:relative}
 .lrail{position:relative;height:2px;background:var(--steel);margin:38px 0 34px}
@@ -690,6 +697,20 @@ button.btn{border:0;cursor:pointer}
     </div>
     <div>
       <ol class="tracks" id="tracks"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- 7b. LIVE -->
+<section class="live" id="live" data-layer="Surface" data-tick="0" aria-label="DemoBoy live on Twitch">
+  <div class="wrap">
+    <div class="eyebrow">Live on Twitch</div>
+    <h2 class="neon" data-live="3">Watch it live</h2>
+    <div class="frame">
+      <iframe src="https://player.twitch.tv/?channel=anchorturtle&parent=anchorturtle.com&parent=www.anchorturtle.com&muted=true" title="anchorturtle live on Twitch" allowfullscreen allow="autoplay; fullscreen" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <div class="row">
+      <a class="btn" href="https://www.twitch.tv/anchorturtle" target="_blank" rel="noopener">Watch on Twitch <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
